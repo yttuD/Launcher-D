@@ -1,0 +1,40 @@
+# A04/A05 Sanitized Physical Moto G20 Benchmark Evidence (2026-12-06)
+# Transport: Authorized Wireless ADB (IP, port, pairing code, and device serial REDACTED per Constitution II)
+# Zero personal notifications, accounts, or installed personal app lists accessed.
+# Stock HOME preserved and verified intact before and after all tests.
+
+=== MOTO G20 HARDWARE & ENVIRONMENT ===
+model=moto g(20)
+android=11
+sdk=30
+abi=arm64-v8a
+memtotal=MemTotal: 3570364 kB (~3.41 GiB usable)
+battery_level=80% | status=3 (discharging) | temperature=30.5 C (305)
+display_refresh_rate=60 Hz (deadline 16.67 ms)
+stock_home_before=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher
+
+=== 1. L01-COMPOSE-R8 (dev.launcherd.l01.compose, non-prod R8 release) ===
+APK: 1,498,336 bytes (1.43 MiB) | SHA256=86D3B8ABE7031A471E18152C395C1D606C9CFF134A6DD7B8EC2F481E43FE5477
+first_install_cold (Run #0): 2373 ms
+process_cold_runs (5x): 350 ms, 319 ms, 344 ms, 365 ms, 333 ms | MEDIAN=344 ms
+pss_idle_30s:  TOTAL PSS=39752 KiB (38.82 MiB) | RSS=147884 KiB | SWAP PSS=433 KiB
+pss_idle_120s: TOTAL PSS=42485 KiB (41.49 MiB) | RSS=151588 KiB | SWAP PSS=337 KiB
+gfxinfo_after_swipes: Total frames rendered=439 | Janky frames=10 (2.28% jank, 97.72% on-time) | p90=7 ms | p95=9 ms
+pss_post_nav:  TOTAL PSS=45112 KiB (44.05 MiB) | RSS=156000 KiB | SWAP PSS=331 KiB
+HOME query: dev.launcherd.l01.compose/.MainActivity
+Uninstall: Success
+
+=== 2. L01-VIEWS-R8 (dev.launcherd.l01.views, non-prod R8 release) ===
+APK: 98,690 bytes (0.09 MiB) | SHA256=0F7280B5DBC30132C7B483C2E4455FAA20059D6D53078AB7DEF4C0D05B1F92DA
+first_install_cold (Run #0): 994 ms
+process_cold_runs (5x): 360 ms, 310 ms, 348 ms, 405 ms, 288 ms | MEDIAN=348 ms
+pss_idle_30s:  TOTAL PSS=33393 KiB (32.61 MiB) | RSS=136204 KiB | SWAP PSS=466 KiB
+pss_idle_120s: TOTAL PSS=37148 KiB (36.28 MiB) | RSS=140744 KiB | SWAP PSS=367 KiB
+gfxinfo_after_swipes: Total frames rendered=0 (Views shell uses button nav, not horizontal pager swipe)
+pss_post_nav:  TOTAL PSS=37457 KiB (36.58 MiB) | RSS=141984 KiB | SWAP PSS=365 KiB
+HOME query: dev.launcherd.l01.views/.MainActivity
+Uninstall: Success
+
+=== 3. MOTOROLA STOCK BASELINE (com.motorola.launcher3, NO FORCE-STOP) ===
+stock_home_after=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)
+Note: Stock process PSS not returned by unprivileged `dumpsys meminfo com.motorola.launcher3` when launcher was not active or restricted; documented as limitation.

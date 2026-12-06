@@ -1,0 +1,7 @@
+# L01 — Architecture & Performance Validation Plan (`specs/001-architecture/plan.md`)
+
+1. **A01 (Provenance & Hygiene):** Audit PR #1 wrapper JAR against official Gradle 8.11.1 checksum (`2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046`). Block PR #1 merge if mismatch found; branch `architecture/l01-foundation` from `origin/main` with official generated Gradle 8.11.1 wrappers and pinned `distributionSha256Sum`.
+2. **A02–A03 (Architecture & ADRs):** Define stack, dependency/license rules, component boundaries for FR-01..FR-12, permission matrix, lifecycle/widget/backup contracts, and requirement-to-test traceability.
+3. **A04–A06 (Equivalent R8 Spikes & Physical Moto G20 Gate):** Build `spikes/l01-compose-shell` (Compose without Material3) and `spikes/l01-views-shell` (pure Android Views, zero Compose runtime) with identical 3-page navigation, off-UI-thread `LauncherApps` + `Callback`, and full `AppWidgetHost` + synthetic `ConfigureActivity` + `updateAppWidgetOptions`. Benchmark both vs. Motorola stock on physical Moto G20 (API 30) with >=5 repeats, settled 30s/120s PSS, and frame timing.
+4. **A07 (Security, Privacy & Zero Cost):** Threat model, permission gating, signed update verification, provisional Orca token architecture (no L02 branding).
+5. **A08 (Verification & PR #2):** Separate Worker, Tester, Verifier passes; mechanical Git/JSON/checksum verification; open PR #2 without merge.
