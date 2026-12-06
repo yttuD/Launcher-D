@@ -59,8 +59,12 @@ Status: discovery; no implementation or base selection approved.
 - Explicit, revocable Android notification-listener permission only when enabled. Core launcher works without it. Event-driven updates, bounded ephemeral state, no permanent notification history by default, no content transmission or logging. Hide sensitive content by default, support per-app exclusion and preview controls; honor Android lock-screen privacy and restricted/sensitive notifications.
 - Count active accessible notifications, not unread messages; handle grouped summaries without double counting and clearly indicate unavailable counts. Verify revocation, device reboot, grouped notifications, work profiles and Android restrictions using synthetic test notifications only.
 
-## D10 — App drawer organization rules (OPEN)
-Choose the default category model: automatic suggestions with user confirmation, automatic categorization with manual overrides and custom folders, or manual-only categories. Define new/uncategorized app behavior and whether multiple category membership is allowed. Keep classification on-device and preserve manual decisions across package updates.
+## D10 — App drawer organization rules (APPROVED by Product Owner)
+- D·Organizer: automatic local initial classification with editable categories, manual overrides, custom folders, colors and icons; manual choices always win and survive package updates and reclassification. New or unknown apps must remain discoverable; never silently hide or reorganize manually placed apps.
+- Support manual and alphabetical sorting; optional frequency sorting only with explicit supported permission. Multiple memberships, hidden apps and new-app inbox are proposed details, not independently confirmed. Preserve accessible category labels; no network or external AI needed for categorization. Include migration and import/export tests, uninstall/reinstall and duplicate-label cases.
+
+## D11 — Setup, backups and recovery (OPEN)
+Choose whether first-run experience is instant default, guided optional customization, or mandatory full setup. Define local backup/restore, safe recovery and optional migration from existing launchers only through supported interfaces. Never request broad permissions up front or disable stock home.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
