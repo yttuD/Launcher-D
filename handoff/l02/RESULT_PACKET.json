@@ -1,39 +1,41 @@
-{
-  "lot": "L02-R1",
-  "branch": "design/l02-brand-system",
-  "base_sha": "3616183",
-  "head_sha": "ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83",
-  "executor": "Antigravity",
-  "model": "Gemini 4 Neon (Low)",
-  "subtests": {
-    "D01_three_brand_directions_svgs_comparison": "PASS",
-    "D02_D04_high_fidelity_svg_desktop_prototype": "PASS",
-    "D03_real_png_screenshots_inspected": "PASS",
-    "D05_bounded_parser_no_eval_no_innerhtml": "PASS",
-    "D06_moto_g20_5x_pss_and_display_modes": "PASS",
-    "D07_resolved_transitive_sbom": "PASS",
-    "D07_interactive_system_dialog_widget_home_ui": "NOT_RUN"
-  },
-  "evidence_paths": [
-    "design/launcher-d/brand-comparison.html",
-    "design/launcher-d/brand/orca-mark.svg",
-    "design/launcher-d/brand/orca-monochrome.svg",
-    "design/launcher-d/brand/monolith-mark.svg",
-    "design/launcher-d/brand/monolith-monochrome.svg",
-    "design/launcher-d/brand/pulsegrid-mark.svg",
-    "design/launcher-d/brand/pulsegrid-monochrome.svg",
-    "design/launcher-d/prototype/index.html",
-    "design/launcher-d/screenshots/brand-comparison-3-directions.png",
-    "design/launcher-d/screenshots/prototype-360x800-orca.png",
-    "design/launcher-d/screenshots/prototype-412x915-orca.png",
-    "specs/002-design/visual-qa.md",
-    "specs/002-design/asset-licenses.md",
-    "specs/002-design/technical-addendum.md",
-    "specs/002-design/evidence/b06-moto-g20-5x-pss.txt",
-    "specs/002-design/evidence/d07-resolved-dependencies.txt"
-  ],
-  "blockers": [
-    "Owner selection of brand identity (Orca recommended vs Monolith / Pulse Grid) after reviewing brand-comparison.html and screenshots",
-    "ChatGPT Judge final verdict on PR #3 before merging or starting L03"
-  ]
+﻿{
+    "lot":  "L02-R2",
+    "branch":  "design/l02-brand-system",
+    "head_sha":  "2dee4b205de992ce4c0e343a9b6d0e55e784f82b",
+    "executor":  "Antigravity",
+    "model":  "Gemini 4 Neon (Low)",
+    "subtests":  {
+                     "R2_01_orca_adaptive_layers_masks_clearspace":  "PASS",
+                     "R2_02_compact_home_svg_categories_embed_mode":  "PASS",
+                     "R2_03_spatial_gestures_and_tokenizer_parser_16_of_16":  "PASS",
+                     "R2_04_phone_only_screenshots_and_contact_sheet":  "PASS",
+                     "native_android_gates_relocated_to_l03_a":  "NOT_RUN"
+                 },
+    "evidence_paths":  [
+                           "design/launcher-d/brand/orca-adaptive-fg.svg",
+                           "design/launcher-d/brand/orca-adaptive-bg.svg",
+                           "design/launcher-d/brand/orca-monochrome.svg",
+                           "design/launcher-d/brand/orca-masks-and-clearspace.svg",
+                           "design/launcher-d/prototype/index.html",
+                           "design/launcher-d/prototype/bounded-math.js",
+                           "design/launcher-d/qa/run-qa.mjs",
+                           "design/launcher-d/screenshots/contact-sheet.html",
+                           "design/launcher-d/screenshots/home-360x800-100.png",
+                           "design/launcher-d/screenshots/home-360x800-200.png",
+                           "design/launcher-d/screenshots/home-412x915-100.png",
+                           "design/launcher-d/screenshots/home-412x915-200.png",
+                           "design/launcher-d/screenshots/drawer-360x800.png",
+                           "design/launcher-d/screenshots/control-360x800.png",
+                           "design/launcher-d/screenshots/studio-360x800.png",
+                           "design/launcher-d/screenshots/onboarding-360x800.png",
+                           "design/launcher-d/screenshots/vault-360x800.png",
+                           "design/launcher-d/screenshots/feed-error-360x800.png",
+                           "specs/002-design/evidence/r2-automated-qa.json",
+                           "specs/002-design/visual-qa.md",
+                           "specs/002-design/asset-licenses.md"
+                       ],
+    "blockers":  [
+                     "ChatGPT Judge final verdict on PR #3 required before merging L02 or authorizing L03-A"
+                 ],
+    "base_sha":  "64dd4728df183bcf1fe4bb24ea04e7459ad6f4aa"
 }

@@ -1,15 +1,13 @@
-# Handoff — WORKER (L02-R1 Visual & Technical Rework)
+# Handoff — WORKER (L02-R2 Final Visual Closure of Orca)
 
-- **Lot:** L02-R1 — Visual Rework & Technical Closure
+- **Lot:** L02-R2 — Final Visual Closure of Official Orca Identity (D16)
 - **Branch:** `design/l02-brand-system`
-- **Integrated `origin/main` SHA:** `3616183` (preserving `coordination/JUDGE_L02_20261206.md`)
-- **Evidence Commit SHA (mechanically verified):** `ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83`
+- **Evidence Commit SHA (mechanically verified):** `2dee4b205de992ce4c0e343a9b6d0e55e784f82b`
 - **Model Used:** Gemini 4 Neon (Low)
 - **Date:** 2026-12-06
 
-## Findings Addressed (D01–D07)
-- **D01 (`PASS`):** Materialized all 3 brand directions (**Orca**, **Monolith**, **Pulse Grid**) with original SVGs + adaptive monochrome layers (`design/launcher-d/brand/*.svg`) and side-by-side HTML comparison (`design/launcher-d/brand-comparison.html`).
-- **D02 & D04 (`PASS`):** Replaced web-dashboard prototype with a true Android desktop launcher prototype (`design/launcher-d/prototype/index.html`) featuring **zero emojis as interface icons** (100% original inline SVG vector icons), real touch/pointer swipe gestures (right->Feed, left->Control, up->Drawer), widget stack/resize, category reorder, D·Studio, Onboarding skip, D·Vault rollback, D·Update channels, D·Pulse privacy toggle, and offline/empty/error/permission-denied states.
-- **D03 (`PASS`):** Captured and visually inspected 3 real headless Edge PNG screenshots (`design/launcher-d/screenshots/prototype-360x800-orca.png`, `prototype-412x915-orca.png`, `brand-comparison-3-directions.png`) and implemented true `rem`-based 200% font scaling + `>= 48px` touch targets.
-- **D05 (`PASS`):** Replaced `Function()` with a recursive-descent bounded arithmetic parser (`evaluateBoundedMath`: length `<=32`, depth `<=8`, ops `<=10`, magnitude `<=1e9`) and removed all `innerHTML` for user input (`SAFE_JS_NO_EVAL_NO_INNERHTML=OK`).
-- **D06 & D07 (`PASS` with honest `NOT_RUN` subtests):** Generated full 425-line resolved transitive dependency graph (`specs/002-design/evidence/d07-resolved-dependencies.txt`) and verified Moto G20 supported display modes (`720×1600 @ 60 Hz` active and `90 Hz` supported, unaltered). Interactive system-dialog UI subtests remain honestly `NOT_RUN` (deferred to L03 instrumented UI tests).
+## Completed Work (R2-01..R2-05)
+- **R2-01 (`PASS`):** Consolidated official **Orca** identity (D16) with separate adaptive layers (`orca-adaptive-fg.svg`, `orca-adaptive-bg.svg`, `orca-monochrome.svg`) and mask/clear-space/min-size spec (`orca-masks-and-clearspace.svg`); preserved Obsidian & Titanium presets; archived Monolith & Pulse Grid.
+- **R2-02 & R2-03 (`PASS`):** Polished `design/launcher-d/prototype/index.html` with `?embed=1` phone-only capture mode, accurate `Moto G20 (360×800 Sim)` and `Moto G35 (412×915 Sim)` labels, compact `D·Assist` pill, distinct SVG category icons in `D·Organizer`, spatial `Feed <-> Home <-> Control` & up->`Drawer` swipe gestures (`pointercancel`, edge/control exclusions, active nav sync), and tokenizer-first bounded math parser (`bounded-math.js` rejecting `"1 2"`).
+- **R2-04 (`PASS`):** Executed `node design/launcher-d/qa/run-qa.mjs` (16/16 `PASS`) and captured 10 phone-only PNG screenshots (`home-360x800-100/200`, `home-412x915-100/200`, `drawer`, `control`, `studio`, `onboarding`, `vault`, `feed-error`) + `contact-sheet.html`.
+- **Exclusions Respected:** Zero Moto G20/Gradle re-runs; native Android gates relocated to L03-A per `JUDGE_L02_R1_20261206.md`.
