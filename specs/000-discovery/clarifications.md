@@ -10,8 +10,13 @@ Status: discovery; no implementation or base selection approved.
 - Distinct branding required. Design direction: dark graphite/green-neon palette inspired by Orcastrator: #0A0F0A background, #1A1F1A surface, #66FF00 primary, #22CC44 secondary, #E6FFE6 light accent. Exact usage, contrast, logo and typography remain proposed, not approved.
 - Architecture and final acceptance: ChatGPT. Antigravity: worker, tester, verifier (separate stages and evidence). Physical device testing required for performance claims.
 
-## D02 — Desktop model (OPEN)
-Recommended: one primary dashboard with configurable modules, optional additional pages, and a categorized searchable app drawer. Decision pending Product Owner response.
+## D02 — Desktop model (APPROVED by Product Owner)
+- Modular dashboard plus free desktop; optional additional pages and a categorized app drawer.
+- App drawer must support user-managed categories/folders, each with a distinct customizable icon and color, to quickly distinguish groups.
+- Automatic categorization, manual ordering, drag-and-drop and accessible labels are proposed acceptance details, pending specification; no reliance on color alone.
+
+## D03 — Navigation and access (OPEN)
+Decide the primary app access interaction: conventional drawer, search-first, or hybrid with categorized drawer, global search and configurable gestures.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
