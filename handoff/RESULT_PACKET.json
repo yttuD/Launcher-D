@@ -1,0 +1,58 @@
+{
+  "lot": "L00",
+  "branch": "discovery/l00-base-evaluation",
+  "base_sha": "b54ad8bb495b26148888aa842a3eedc6c37adc59",
+  "head_sha": "a7fd68d49f077de5e68ed858e72a3eedc6c37adc59",
+  "executor": "Antigravity",
+  "model": "Gemini 4 Neon (Low)",
+  "tasks": {
+    "T00": "PASS",
+    "T01": "PASS",
+    "T02": "PASS",
+    "T03": "PASS",
+    "T04": "NOT_RUN",
+    "T05": "NOT_RUN",
+    "T06": "PASS",
+    "T07": "PASS",
+    "T08": "PASS",
+    "T09": "PASS",
+    "T10": "PASS"
+  },
+  "test_statuses": {
+    "reproducible_builds_t03": "PASS",
+    "moto_g20_physical_t04": "NOT_RUN",
+    "android_emulator_t05": "NOT_RUN",
+    "sanitization_and_negative_checks": "PASS"
+  },
+  "evidence_paths": [
+    "specs/000-discovery/environment.md",
+    "specs/000-discovery/research.md",
+    "specs/000-discovery/candidate-matrix.md",
+    "specs/000-discovery/builds.md",
+    "specs/000-discovery/benchmark-results.md",
+    "specs/000-discovery/compatibility.md",
+    "specs/000-discovery/integrations.md",
+    "specs/000-discovery/security-cost.md",
+    "specs/000-discovery/ADR-0001-proposed.md",
+    "evidence/t00-environment.txt",
+    "evidence/t03-builds.txt",
+    "handoff/WORKER.md",
+    "handoff/TESTER.md",
+    "handoff/VERIFIER.md"
+  ],
+  "blockers": [
+    "Moto G20 not connected via ADB (T04 physical baseline and smoke tests NOT_RUN)",
+    "Android Emulator / AVD not installed locally (T05 emulator runtime tests NOT_RUN)",
+    "LawnchairLauncher/lawnfeed has no LICENSE file (hard blocker for code incorporation)"
+  ],
+  "recommendations": [
+    "Primary: Independent Kotlin + Jetpack Compose foundation (minSdk 28/29, compileSdk 35/36, standard AppWidgetHost + LauncherApps + Room)",
+    "Alternative: Fork GraceLauncher or openLauncher under GPL-3.0 if Judge prefers starting from an existing Compose launcher",
+    "D-Feed: Native local public RSS/Atom reader + optional official Google App handoff (reject Lawnfeed)",
+    "D-Assist: Verified Temporary Chat App Link if supported on physical device, with clearly labeled manual handoff fallback"
+  ],
+  "next_proposed_actions": [
+    "Await ChatGPT Judge verdict on ADR-0001-proposed.md and L00 package",
+    "Owner connects Moto G20 via authorized ADB (or installs Android Emulator) for baseline measurements before L03"
+  ]
+}
