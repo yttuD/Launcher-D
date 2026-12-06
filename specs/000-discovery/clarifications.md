@@ -32,5 +32,13 @@ Status: discovery; no implementation or base selection approved.
 - Acceptance states: verified direct temporary-chat entry, verified temporary prefill if supported, or clearly labeled manual handoff; inline responses not approved unless an official supported mechanism is identified. Record actual app version, test results, fallback and limitations; mark NOT_RUN until tested.
 - Research: https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt ; https://developer.android.com/guide/components/intents-filters
 
+## D05 — Theme and customization (APPROVED by Product Owner)
+- Advanced customization inspired by Smart Launcher Pro: theme editor, colors, wallpapers, icon packs, icon shapes and sizes, typography, grid, spacing, corner radius, transparency, widgets, animation settings and visual profiles.
+- Support local saving, importing and exporting configurations with schema versioning, validation and safe fallback; no secrets, prompts or device-specific sensitive data in exports. No commercial dependency.
+- Proposed initial presets: Orca (brand default), Obsidian, Titanium; final visuals and accessibility contrast pending design review. Avoid always-on effects, expensive blur and live wallpaper dependencies by default. All customization must respect performance budgets and accessible reduced-motion preferences.
+
+## D06 — Motion and performance policy (OPEN)
+Choose default balance between visual richness and resource consumption: lightweight minimal motion, adaptive balanced motion, or visual-first effects. Define manual profiles and physical-device benchmarks before acceptance.
+
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
