@@ -78,8 +78,13 @@ Status: discovery; no implementation or base selection approved.
 - G20: experimental APK, functional tests, accessibility, stress, memory, idle CPU, recovery and device-specific baseline; use synthetic accounts/data and avoid destructive changes. G35: explicitly scheduled candidate testing, stock-launcher comparison under matched conditions, 120 Hz frame timing where supported, battery/thermal evidence, D·Assist/D·Feed compatibility and final acceptance. No stable promotion until physical G35 gate passes. Use authorized wireless ADB or USB if available; redact pairing information and device identifiers.
 - If a specific feature cannot be validated on G20/emulator due to API or installed-app differences, mark NOT_RUN and defer to G35 candidate testing; no silent scope reduction or premature pass.
 
-## D14 — Final widget strategy confirmation (OPEN)
-Confirm D04 explicitly: hybrid native Android AppWidget support plus Launcher-D modules with resizing/stacking, subject to compatibility and resource budgets, versus limiting initial delivery to local modules/native widgets. Preserve D·Assist and other approved module requirements; feasibility must be documented.
+## D14 — Final widget strategy confirmation (APPROVED by Product Owner)
+- D·Widgets: hybrid advanced system with native Android AppWidget hosting and first-party lightweight Launcher-D modules. Support repositioning, resizing, stacking, and supported transparency/visual customization. External providers retain control of their own rendering and allowed dimensions; never promise unrestricted restyling. A visual widget authoring engine is out of initial scope; keep extension points if justified.
+- Implement lifecycle-aware hosting, visible-only refresh where controllable, bounded resources, widget bind consent, configuration activities, safe deletion/rebinding and fallback for unavailable providers. Validate stack selection, resizing constraints, process death, rotation/configuration changes, import/restore and provider removal. Do not suppress updates that Android/provider requires; document constraints. Core widgets work offline except explicit external-source features.
+- D04 widget strategy is now confirmed by D14; D04-A ChatGPT integration remains subject to feasibility and agreed fallback.
+
+## D15 — Final scope trade-offs and fallback policy (OPEN)
+Decide how to handle third-party integrations if official interfaces cannot support requested behavior. Preferred: preserve a fully usable local launcher, offer transparent official app handoffs or user-approved alternative providers, and require Product Owner acceptance of any material functional deviation before stable promotion. No claims of unavailable functionality, account extraction, private APIs as production dependencies, ads circumvention or unexpected paid services.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
