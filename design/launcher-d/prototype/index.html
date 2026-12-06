@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="orca">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Launcher-D — Prototipo Interactivo L02 (Offline / Datos Sintéticos)</title>
+<style>
+  :root, [data-theme="orca"] {
+    --bg: #0A0F0A; --surface: #1A1F1A; --surface-2: #222922; --border: #2C382C;
+    --accent: #66FF00; --accent-2: #22CC44; --text: #E6FFE6; --muted: #9EB89E;
+    --on-accent: #0A0F0A; --danger: #FF5C5C; --warn: #FFB84D; --dur: 220ms;
+  }
+  [data-theme="obsidian"] {
+    --bg: #000000; --surface: #111315; --surface-2: #1B1F23; --border: #272D33;
+    --accent: #4ADE80; --accent-2: #22C55E; --text: #F3F4F6; --muted: #9CA3AF; --on-accent: #000000;
+  }
+  [data-theme="titanium"] {
+    --bg: #121417; --surface: #1D2126; --surface-2: #272C33; --border: #363D47;
+    --accent: #7DD3FC; --accent-2: #38BDF8; --text: #F1F5F9; --muted: #94A3B8; --on-accent: #0B1117;
+  }
+  [data-reduced-motion="true"] { --dur: 0ms; }
+  @media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #050705; color: var(--text); font-family: system-ui, -apple-system, Roboto, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px;
+  }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    background: #121612; border: 1px solid #243024; padding: 10px 14px; border-radius: 14px; max-width: 920px;
+  }
+  .toolbar button, .toolbar select {
+    min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .toolbar button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .badge-demo { font-size: 11px; color: var(--warn); background: #2A2010; padding: 4px 8px; border-radius: 8px; }
+  .phone-frame {
+    width: 360px; height: 800px; background: var(--bg); border: 2px solid var(--border);
+    border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; position: relative;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65); transition: width var(--dur), height var(--dur);
+  }
+  .phone-frame.vp-g35 { width: 412px; height: 915px; }
+  .phone-frame.font-200 { font-size: 135%; }
+  .status-bar {
+    display: flex; justify-content: space-between; padding: 10px 20px 6px; font-size: 12px; color: var(--muted);
+  }
+  .pages { flex: 1; overflow-y: auto; padding: 10px 16px 80px; }
+  .page { display: none; flex-direction: column; gap: 12px; }
+  .page.active { display: flex; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .clock { font-size: 46px; font-weight: 700; letter-spacing: -1px; color: var(--text); line-height: 1.05; }
+  .date { font-size: 13px; color: var(--muted); }
+  .accent-tag {
+    display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: rgba(102,255,0,0.12); color: var(--accent); border: 1px solid var(--border); width: fit-content;
+  }
+  .search-bar {
+    display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 4px 12px; align-items: center; min-height: 48px;
+  }
+  .search-bar input {
+    flex: 1; background: transparent; border: none; color: var(--text); font-size: 14px; outline: none; min-height: 40px;
+  }
+  .btn {
+    min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .app-tile {
+    min-height: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    font-size: 11px; color: var(--text); cursor: pointer; position: relative; padding: 6px;
+  }
+  .app-dot { position: absolute; top: 6px; right: 6px; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; }
+  .cat-chip {
+    min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .cat-chip.active { border-color: var(--accent); background: var(--surface-2); color: var(--accent); }
+  .bottom-nav {
+    position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px; gap: 4px;
+  }
+  .nav-btn {
+    min-height: 48px; background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
+    border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .nav-btn.active { color: var(--accent); background: var(--surface-2); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .metric-box { background: var(--surface-2); border-radius: 12px; padding: 10px; }
+  .metric-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+</style>
+</head>
+<body>
+  <div class="toolbar" role="region" aria-label="Controles del prototipo L02">
+    <span class="badge-demo">PROTOTIPO L02 · DATOS SINTÉTICOS · NO ES ANDROID REAL</span>
+    <button onclick="setTheme('orca')" id="t-orca" class="active">Orca</button>
+    <button onclick="setTheme('obsidian')" id="t-obsidian">Obsidian</button>
+    <button onclick="setTheme('titanium')" id="t-titanium">Titanium</button>
+    <button onclick="toggleViewport()" id="btn-vp">Viewport: 360×800 (G20)</button>
+    <button onclick="toggleMotion()" id="btn-motion">Motion: Balanced</button>
+    <button onclick="toggleFont()" id="btn-font">Texto: 100%</button>
+  </div>
+
+  <main class="phone-frame" id="phone" aria-label="Simulador móvil Launcher-D">
+    <div class="status-bar"><span>16:40 · Moto G20 (Sim)</span><span>Wi-Fi · 80%</span></div>
+
+    <div class="pages">
+      <!-- PAGE 0: D·FEED -->
+      <section class="page" id="page-feed" aria-label="D·Feed Noticias">
+        <div class="row" style="justify-content:space-between">
+          <h2>D·Feed</h2>
+          <span class="accent-tag">RSS Público · Sintético</span>
+        </div>
+        <p class="muted">Lector RSS local con estilo Orca. Sin anuncios del launcher. No equivale a Google Discover personalizado.</p>
+        <div class="card">
+          <span class="muted">TECNOLOGÍA · HACE 12 MIN (EJEMPLO)</span>
+          <strong>Android 15 refuerza controles de privacidad en notificaciones sensibles</strong>
+          <p class="muted">Fuente pública RSS de ejemplo. Actualización perezosa al abrir la página.</p>
+        </div>
+        <div class="card">
+          <span class="muted">CIENCIA · HACE 1 H (EJEMPLO)</span>
+          <strong>Avances en eficiencia energética para pantallas móviles de 120 Hz</strong>
+        </div>
+        <button class="btn" aria-label="Abrir Google Discover oficial">Abrir Google Discover oficial ↗</button>
+      </section>
+
+      <!-- PAGE 1: D·HOME -->
+      <section class="page active" id="page-home" aria-label="D·Home Escritorio">
+        <div>
+          <div class="clock">16:40</div>
+          <div class="date">Dom, 6 Dic · Perfil: Balanced · Orca</div>
+        </div>
+
+        <div class="search-bar">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="text" placeholder="D·Search: apps, ajustes o 12*8..." aria-label="Buscar aplicaciones o calcular" oninput="runSearch(this.value)" />
+        </div>
+        <div id="search-results" class="card" style="display:none"></div>
+
+        <!-- D·ASSIST CONCEPT WIDGET -->
+        <div class="card" aria-label="Widget conceptual D·Assist">
+          <div class="row" style="justify-content:space-between">
+            <strong>D·Assist · Chat Temporal</strong>
+            <span class="accent-tag">Concepto (No verificado)</span>
+          </div>
+          <p class="muted">Handoff manual seguro a la app oficial de ChatGPT. Cero historial local, cero API paga.</p>
+          <button class="btn btn-primary" aria-label="Abrir ChatGPT oficial en modo temporal">Iniciar Chat Temporal ↗</button>
+        </div>
+
+        <!-- MODULAR WIDGET STACK + D·PULSE -->
+        <div class="card">
+          <div class="row" style="justify-content:space-between">
+            <strong>D·Pulse · Actividad Reciente</strong>
+            <button class="cat-chip" onclick="togglePrivacy()" id="btn-priv">Privacidad: Oculto</button>
+          </div>
+          <p class="muted" id="pulse-text">2 notificaciones activas (contenido oculto por defecto).</p>
+        </div>
+
+        <!-- FAVORITES DOCK -->
+        <div class="grid-4" aria-label="Aplicaciones favoritas">
+          <button class="app-tile" aria-label="Teléfono"><span class="app-dot">1</span><span>📞</span><span>Teléfono</span></button>
+          <button class="app-tile" aria-label="Mensajes"><span class="app-dot">2</span><span>💬</span><span>Mensajes</span></button>
+          <button class="app-tile" aria-label="Navegador"><span>🌐</span><span>Web</span></button>
+          <button class="app-tile" aria-label="Cámara"><span>📷</span><span>Cámara</span></button>
+        </div>
+      </section>
+
+      <!-- PAGE 2: D·CONTROL -->
+      <section class="page" id="page-control" aria-label="D·Control Estado del Dispositivo">
+        <div class="row" style="justify-content:space-between">
+          <h2>D·Control</h2>
+          <span class="accent-tag">Métricas Sintéticas</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric-box"><div class="muted">Batería</div><div class="metric-val">80%</div><div class="muted">30.5 °C · Normal</div></div>
+          <div class="metric-box"><div class="muted">Memoria</div><div class="metric-val">41 MiB</div><div class="muted">PSS objetivo ≤150</div></div>
+          <div class="metric-box"><div class="muted">Pantalla</div><div class="metric-val">60 Hz</div><div class="muted">Eco / Balanced</div></div>
+          <div class="metric-box"><div class="muted">Almacenamiento</div><div class="metric-val">62%</div><div class="muted">Libre: 24 GB</div></div>
+        </div>
+        <div class="card">
+          <strong>D·Vault &amp; D·Update</strong>
+          <p class="muted">Respaldo JSON versionado (v1) + verificación SHA-256 de releases en GitHub (canal Stable/Experimental).</p>
+          <div class="row">
+            <button class="btn">Exportar D·Vault</button>
+            <button class="btn">Buscar actualización</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE 3: D·ORGANIZER (DRAWER) -->
+      <section class="page" id="page-drawer" aria-label="D·Organizer Cajón de Aplicaciones">
+        <div class="row" style="justify-content:space-between">
+          <h2>D·Organizer</h2>
+          <span class="accent-tag">Precedencia Manual</span>
+        </div>
+        <div class="row" role="tablist" aria-label="Categorías de aplicaciones">
+          <button class="cat-chip active" onclick="filterCat('all', this)">Todas</button>
+          <button class="cat-chip" onclick="filterCat('comm', this)" style="border-left:4px solid #66FF00">Comunicación</button>
+          <button class="cat-chip" onclick="filterCat('prod', this)" style="border-left:4px solid #38BDF8">Productividad</button>
+          <button class="cat-chip" onclick="filterCat('util', this)" style="border-left:4px solid #FFB84D">Utilidades</button>
+        </div>
+        <div class="grid-4" id="drawer-grid"></div>
+      </section>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Navegación principal de Launcher-D">
+      <button class="nav-btn" onclick="showPage('feed', this)" aria-label="Ir a D·Feed">📰<span>D·Feed</span></button>
+      <button class="nav-btn active" onclick="showPage('home', this)" aria-label="Ir a D·Home">⬢<span>D·Home</span></button>
+      <button class="nav-btn" onclick="showPage('drawer', this)" aria-label="Abrir D·Organizer">▦<span>Drawer</span></button>
+      <button class="nav-btn" onclick="showPage('control', this)" aria-label="Ir a D·Control">⚙<span>D·Control</span></button>
+    </nav>
+  </main>
+
+<script>
+const APPS = [
+  { name: "Teléfono", cat: "comm", icon: "📞" },
+  { name: "Mensajes", cat: "comm", icon: "💬" },
+  { name: "Correo", cat: "comm", icon: "✉️" },
+  { name: "Notas", cat: "prod", icon: "📝" },
+  { name: "Calendario", cat: "prod", icon: "📅" },
+  { name: "Calculadora", cat: "util", icon: "🧮" },
+  { name: "Reloj", cat: "util", icon: "⏱️" },
+  { name: "Ajustes", cat: "util", icon: "⚙️" }
+];
+function renderDrawer(cat) {
+  const g = document.getElementById('drawer-grid');
+  g.innerHTML = APPS.filter(a => cat === 'all' || a.cat === cat)
+    .map(a => `<button class="app-tile" aria-label="${a.name}"><span>${a.icon}</span><span>${a.name}</span></button>`).join('');
+}
+renderDrawer('all');
+function filterCat(cat, btn) {
+  document.querySelectorAll('#page-drawer .cat-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); renderDrawer(cat);
+}
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  ['orca','obsidian','titanium'].forEach(k => document.getElementById('t-'+k).classList.toggle('active', k===t));
+}
+let g35 = false;
+function toggleViewport() {
+  g35 = !g35;
+  document.getElementById('phone').classList.toggle('vp-g35', g35);
+  document.getElementById('btn-vp').textContent = g35 ? 'Viewport: 412×915 (G35)' : 'Viewport: 360×800 (G20)';
+}
+let red = false;
+function toggleMotion() {
+  red = !red;
+  document.documentElement.setAttribute('data-reduced-motion', red ? 'true' : 'false');
+  document.getElementById('btn-motion').textContent = red ? 'Motion: Eco (Reducido)' : 'Motion: Balanced';
+}
+let big = false;
+function toggleFont() {
+  big = !big;
+  document.getElementById('phone').classList.toggle('font-200', big);
+  document.getElementById('btn-font').textContent = big ? 'Texto: Grande' : 'Texto: 100%';
+}
+let priv = true;
+function togglePrivacy() {
+  priv = !priv;
+  document.getElementById('btn-priv').textContent = priv ? 'Privacidad: Oculto' : 'Privacidad: Vista previa';
+  document.getElementById('pulse-text').textContent = priv
+    ? '2 notificaciones activas (contenido oculto por defecto).'
+    : 'Mensajes (ejemplo sintético): "Reunión a las 17:00" · Teléfono: 1 llamada.';
+}
+function runSearch(q) {
+  const box = document.getElementById('search-results');
+  const s = q.trim();
+  if (!s) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  if (/^[0-9+\-*/().\s]+$/.test(s)) {
+    try {
+      const val = Function('"use strict"; return (' + s + ')')();
+      if (Number.isFinite(val)) { box.innerHTML = `<strong>Resultado: ${val}</strong><span class="muted">Evaluador aritmético local acotado</span>`; return; }
+    } catch {}
+  }
+  const hits = APPS.filter(a => a.name.toLowerCase().includes(s.toLowerCase()));
+  box.innerHTML = hits.length
+    ? hits.map(h => `<div>${h.icon} ${h.name}</div>`).join('')
+    : `<span class="muted">Sin resultados locales. Acción externa explícita: Buscar "${s.replace(/</g,'&lt;')}" en Google ↗</span>`;
+}
+</script>
+</body>
+</html>
