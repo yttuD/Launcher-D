@@ -20,8 +20,17 @@ Status: discovery; no implementation or base selection approved.
 - Gesture bindings must be individually reassignable and disableable; preserve standard Android navigation and accessibility. Default mappings are provisional, subject to platform feasibility and conflicts with desktop paging.
 - Notification shade and screen locking must respect Android restrictions and explicit permission consent; no mandatory accessibility service or device admin for core features.
 
-## D04 — Widget strategy (OPEN)
-Choose native Android widgets, proprietary local lightweight modules, or a hybrid that supports both with performance safeguards. Exact built-in modules and data access remain pending.
+## D04 — Widget strategy (PROVISIONALLY ACCEPTED; user requested additional feature)
+- Hybrid native Android AppWidget hosting plus lightweight Launcher-D modules, resizing and stacking; exact scope to confirm during specification.
+
+## D04-A — ChatGPT integration (REQUESTED; feasibility spike required)
+- Optional D·Assist home widget with premium brand styling, explicit temporary-chat entry as preferred default, and quick question entry if supported by public interfaces.
+- Prefer official installed ChatGPT app and its existing authenticated session; do not extract tokens, cookies, credentials, private app data or bypass subscriptions. No API billing or third-party proxy without separate explicit approval.
+- Antigravity must test supported Android widgets, public app shortcuts via LauncherApps, documented intents/app links, and share targets on physical Moto G35 through authorized wireless ADB. Use synthetic questions only, do not capture account information, real conversation content or secrets in repository evidence.
+- Temporary mode must be verified before sending a question; do not silently fall back to ordinary chat or claim temporary/privacy guarantees when mode cannot be verified. If direct entry unsupported, open official app with clear instructions to activate Temporary Chat, with explicit user confirmation before normal chat or copying text. No UI automation or undocumented private APIs as production dependency.
+- No local prompt history, no logging prompt content, no persistent background service, no mandatory accessibility permissions. ChatGPT module optional; rest of launcher works offline. Voice and camera shortcuts subject to supported entry points and permission consent.
+- Acceptance states: verified direct temporary-chat entry, verified temporary prefill if supported, or clearly labeled manual handoff; inline responses not approved unless an official supported mechanism is identified. Record actual app version, test results, fallback and limitations; mark NOT_RUN until tested.
+- Research: https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt ; https://developer.android.com/guide/components/intents-filters
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
