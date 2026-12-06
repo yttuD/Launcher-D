@@ -1,29 +1,22 @@
-# T07 — Security, Privacy, Cost & License Risk Review
+# T07 — Security, Privacy, Cost & License Risk Review (L00-R1 Updated)
 
 - **Date:** 2026-12-06
-- **Status:** `PASS`
+- **Status:** `PASS` (dependency/license gate for greenfield remains **PROVISIONAL** until final L01 dependency lock)
 
 ## 1. Zero-Cost Compliance (Constitution §I / NFR-01)
+- **Mandatory Costs:** `$0` (local Windows 11 + OpenJDK 21 + Android SDK + free AOSP Android 35 Emulator + GitHub public repository/Releases).
+- No paid APIs, subscriptions, ad networks, or trial-gated dependencies.
 
-- **Mandatory Costs:** `$0` across all 7 evaluated candidates and recommended architecture.
-- **Build & Tooling:** Local Windows 11 + OpenJDK 21 + Android SDK + GitHub public repository + GitHub Releases (free tier).
-- **External Integrations:**
-  - D·Assist: Official installed ChatGPT app handoff only (no paid OpenAI API).
-  - D·Feed: Public RSS/Atom feeds + optional official Google App handoff (no paid news APIs).
-  - D·Update: GitHub Releases JSON/APK download (free, no paid CDN or backend).
-- **Hard Blocker Guardrail:** Any future PR introducing a paid SDK, API key requiring billing, ad network, or trial-gated dependency must be rejected.
+## 2. License Provenance & Precision (J05)
+- **GPL-3.0 Upstream Candidates** (`Neo-Launcher`, `openLauncher`, `GraceLauncher`, `Kvaesitso`, `Olauncher`): Private modification of GPL-3.0 code does not itself require publication; however, **public distribution** of covered derivatives (including via a public GitHub repo or distributed APKs) carries GPL-3.0 copyleft obligations (source release under GPL-3.0, notice preservation). Reference: https://www.gnu.org/licenses/gpl-faq.html.
+- **Apache-2.0 (`Lawnchair`):** Permissive; requires preserving AOSP/Lawnchair copyright and `NOTICE`/`LICENSE.txt`.
+- **Lawnfeed (`39ab76bad5d7be6b8d0f3519124d96f1b01ca9b4`):** Lack of a verified license/permission in the repo root combined with reliance on an undocumented Google App overlay -> **no incorporation** (do not infer definitive legal status from missing root `LICENSE` alone; verify explicit permission/notices before any reuse).
+- **Independent Kotlin + Compose Spike (`spikes/l00-r1-compose/`):** Uses standard AndroidX / Kotlin Apache-2.0 dependencies; final production dependency/license gate remains **PROVISIONAL** until L01.
 
-## 2. Hard Blockers Identified in L00
+## 3. SDK Inventory Reconciliation (J05)
+- **At T00:** `C:\Android\platforms` had `android-34`, `android-35`, `android-36`.
+- **After T03:** AGP auto-provisioned `android-37.0` during `openLauncher`/`GraceLauncher` builds.
+- **Disposable Spike:** Explicitly pinned to `compileSdk = 35`, `targetSdk = 35`, `minSdk = 29` (provisional subject to Moto G20 verification).
 
-| Blocker ID | Subject | Severity | Finding |
-|---|---|---|---|
-| **BLK-01** | `LawnchairLauncher/lawnfeed` | **HIGH (Hard Blocker)** | No `LICENSE` file exists in repository root (`39ab76bad5d7be6b8d0f3519124d96f1b01ca9b4`). Incorporating or redistributing its code violates Constitution §III. Additionally relies on undocumented Google App AIDL overlay. |
-| **BLK-02** | `compileSdk 37` in upstream candidates | **MEDIUM (Build Blocker)** | Lawnchair, Neo Launcher, openLauncher, GraceLauncher, and Kvaesitso all target `compileSdk 37` (or `37.1`/`37.2`), which is not installed in the local SDK (`android-34`..`36`). |
-| **BLK-03** | GPL-3.0 Copyleft in 5 of 6 upstream forks | **MEDIUM (License Constraint)** | Neo Launcher, openLauncher, GraceLauncher, Kvaesitso, and Olauncher are `GPL-3.0`. Forking them requires Launcher-D to be `GPL-3.0`. Acceptable only if owner explicitly chooses GPL-3.0; Independent Kotlin Base preserves full licensing flexibility (Apache-2.0 or GPL-3.0). |
-
-## 3. Privacy & Security Controls (Constitution §II / NFR-02)
-
-- **Public Repo Sanitization:** All L00 docs and evidence files audited to contain zero device serials, IP addresses, ADB pairing codes, personal accounts, signing keys, or APK binaries.
-- **Signing Material:** Release keystores and passwords must remain strictly outside Git (local encrypted storage or GitHub Actions secrets only when authorized in L08+).
-- **Permissions Minimization:** Core launcher requires zero runtime sensitive permissions. `NotificationListenerService` (D·Pulse) and `REQUEST_INSTALL_PACKAGES` (D·Update) are strictly opt-in at point of use.
-- **D·Update Integrity (FR-12):** Must pin package ID + SHA-256 of signing certificate + release checksum; fail closed on mismatch or version downgrade.
+## 4. Privacy & Sanitization Controls (NFR-02)
+- Zero APK binaries, keystores, signing secrets, IP addresses, ADB pairing codes, or personal device identifiers committed to Git.

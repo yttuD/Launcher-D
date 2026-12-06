@@ -1,39 +1,25 @@
-# ADR-0001 (PROPOSED) — Launcher-D Code Foundation Selection
+# ADR-0001 (PROPOSED, L00-R1) — Launcher-D Code Foundation Selection
 
-- **Status:** `PROPOSED` (Pending ChatGPT Judge / Architect decision; **NOT** self-approved by Antigravity)
+- **Status:** `PROPOSED` (Pending ChatGPT Judge / Architect decision; **NOT** self-approved)
 - **Date:** 2026-12-06
-- **Context:** L00 Discovery evaluation of 6 upstream open-source Android launchers vs. an independent Kotlin + Jetpack Compose foundation.
+- **Revision:** L00-R1 (replaces projected/unmeasured scores from L00 with an evidence-backed rubric separating **Measured**, **Projected**, and **Unknown**, per `JUDGE_L00_20261206.md` J03).
 
-## Weighted Scoring Matrix (Provisional)
+## Evidence-Backed Evaluation Matrix
 
-Per `specs/000-discovery/plan.md`:
-- **Pass/Fail Gates:** License compatibility, Security/Privacy, Zero Cost.
-- **Weighted Criteria (Max 100):** Compatibility (25), Feature Fit (25), Performance Evidence (20), Maintainability (15), Customization (10), Build Reproducibility (5).
-- **Uncertainty Rule:** Physical Moto G20 and Emulator performance tests are `NOT_RUN` in L00. Therefore, **Performance Evidence (20 pts) is marked `UNKNOWN` (not 0 and not invented)**, and all totals are **PROVISIONAL (out of 80 measured points)**.
+> **Scoring Discipline (J03):** Capabilities that are not yet built or tested on physical hardware are marked **Projected** or **UNKNOWN** — never scored as measured proof. Compose is **not** assumed automatically superior to Views; physical Moto G20 benchmarking (T04) is required before finalizing architecture or L01 performance thresholds.
 
-| Candidate | Gates (Lic/Sec/Cost) | Compat (25) | Feature Fit (25) | Perf Evidence (20) | Maint (15) | Custom (10) | Build Repro (5) | Provisional Score (/80) |
-|---|---|---|---|---|---|---|---|---|
-| **Independent Kotlin + Compose Base** | `PASS` | 24 | 24 | `UNKNOWN` | 14 | 10 | 5 | **77 / 80** *(Provisional)* |
-| **GraceLauncher** (`e86aecf7`) | `PASS` (GPL-3.0) | 20 | 12 | `UNKNOWN` | 11 | 8 | 5 | **56 / 80** *(Provisional)* |
-| **openLauncher** (`d980dbc9`) | `PASS` (GPL-3.0) | 21 | 10 | `UNKNOWN` | 12 | 5 | 5 | **53 / 80** *(Provisional)* |
-| **Kvaesitso** (`04643d1e`) | `PASS` (GPL-3.0) | 18 | 14 | `UNKNOWN` | 9 | 7 | 2 *(unbuilt, alpha deps)* | **50 / 80** *(Provisional)* |
-| **Lawnchair** (`2fcbb58b`) | `PASS` (Apache-2.0) | 18 | 14 | `UNKNOWN` | 5 | 8 | 2 *(unbuilt, AOSP)* | **47 / 80** *(Provisional)* |
-| **Neo Launcher** (`01c5bcc1`) | `PASS` (GPL-3.0) | 17 | 14 | `UNKNOWN` | 5 | 8 | 2 *(unbuilt, AOSP)* | **46 / 80** *(Provisional)* |
-| **Olauncher** (`480d8973`) | `PASS` (GPL-3.0) | 22 | 4 | `UNKNOWN` | 10 | 2 | 5 | **43 / 80** *(Provisional)* |
+| Candidate | Gates (Lic/Sec/Cost) | Build & Repeatability (Measured) | Emulator API 35 Runtime (Measured) | Physical Moto G20 Perf (Measured) | Paradigm / Feature Fit (Projected) | Maintainability & Risk |
+|---|---|---|---|---|---|---|
+| **Independent Kotlin + Compose** (`spikes/l00-r1-compose`) | `PASS` (Provisional; Apache-2.0 AndroidX) | `PASS` — Debug `21.34 MB` (bit-for-bit repeatable), Release R8 `1.52 MB` | `PASS` — Cold `999 ms` (release), `29.3 MB` PSS, `CATEGORY_HOME` verified | `UNKNOWN` (`NOT_RUN` — awaiting G20) | **High (Projected):** Built natively for 3-page pager + drawer + `AppWidgetHost` + D·Studio | **Medium risk:** Must build widget resize/stack, icon-pack loader, and drag-and-drop grid from scratch; if Compose janks on G20, evaluate Views/hybrid. |
+| **GraceLauncher** (`e86aecf7`) | `PASS` (GPL-3.0 on distribution) | `PASS` (1 run, Debug `55.89 MB`, not repeated) | `NOT_RUN` | `UNKNOWN` (`NOT_RUN`) | **Low-Med (Projected):** Single-list + clock; lacks lateral multi-page desktop | Medium (Compose + Room, `compileSdk 37`, heavy debug APK) |
+| **openLauncher** (`d980dbc9`) | `PASS` (GPL-3.0 on distribution) | `PASS` (1 run, Debug `13.32 MB`, not repeated) | `NOT_RUN` | `UNKNOWN` (`NOT_RUN`) | **Low (Projected):** Niagara single-list paradigm | Low-Med (Compose + Hilt + Room, `compileSdk 37`) |
+| **Olauncher** (`480d8973`) | `PASS` (GPL-3.0 on distribution) | `PASS` — Debug `7.00 MB` (**bit-for-bit repeatable**) | `PASS` — Cold `2276 ms` (debug), `71.3 MB` PSS | `UNKNOWN` (`NOT_RUN`) | **Very Low (Projected):** Text-only XML; >95% rewrite required | Low codebase size, but wrong paradigm |
+| **Kvaesitso** (`04643d1e`) | `PASS` (GPL-3.0 on distribution) | `NOT_RUN` (alpha toolchain) | `NOT_RUN` | `UNKNOWN` (`NOT_RUN`) | **Medium (Projected):** Search-first vertical feed | High fragility (`AGP 9.4.1`, `Compose 1.14.0-alpha01`, `compileSdk 37.2`) |
+| **Lawnchair** (`2fcbb58b`) | `PASS` (Apache-2.0) | `NOT_RUN` (AOSP tree) | `NOT_RUN` | `UNKNOWN` (`NOT_RUN`) | **Medium (Projected):** Classic AOSP grid | Very High (AOSP `hidden-api`, `quickstep`, `wmshell`) |
+| **Neo Launcher** (`01c5bcc1`) | `PASS` (GPL-3.0 on distribution) | `NOT_RUN` (AOSP tree) | `NOT_RUN` | `UNKNOWN` (`NOT_RUN`) | **Medium (Projected):** Classic AOSP grid | Very High (AOSP/Omega legacy Java/Kotlin) |
 
-## Proposed Recommendation (For Judge Decision)
+## Proposed Recommendation (Provisional, Pending Judge & T04 G20 Evidence)
 
-**Primary Recommendation:** **Independent Kotlin + Jetpack Compose Foundation** (with standard Android `AppWidgetHost` + `LauncherApps` + Room + `kotlinx.serialization`).
-
-### Rationale
-1. **Exact Paradigm Fit (FR-01 to FR-12):** None of the 6 upstream candidates implements Launcher-D's core hybrid layout (modular dashboard + left D·Feed + right D·Control + categorized colored drawer + widget stacking + Orcastrator-inspired D·Studio token system). Forking any of them would require ripping out their core UX paradigm while inheriting their technical debt.
-2. **Maintainability & Clean Licensing:** Avoids AOSP Launcher3's massive `hidden-api`/`wmshell`/`quickstep` Java burden (Lawnchair/Neo), Kvaesitso's bleeding-edge alpha Compose/AGP stack, and mandatory GPL-3.0 copyleft (preserving owner freedom to choose Apache-2.0 or GPL-3.0).
-3. **Device & SDK Control:** Allows pinning stable `minSdk = 28` or `29` and `compileSdk = 35` or `36`, cleanly targeting Moto G20 (lab) and Moto G35 5G (final) with zero paid dependencies.
-
-### Viable Alternative (If Judge Prefers Forking)
-- **GraceLauncher (`e86aecf7`)** or **openLauncher (`d980dbc9`)** as a reference/starting point for Kotlin + Jetpack Compose + Room scaffolding (both verified to compile cleanly locally in T03), accepting GPL-3.0 and significant UI paradigm refactoring.
-
-## Open Uncertainties & Risks
-- Physical Moto G20 baseline (`T04`) and Android Emulator runtime (`T05`) are `NOT_RUN`; performance evidence (20 pts) remains `UNKNOWN` until physical device testing is executed.
-- D·Assist (`https://chatgpt.com/?temporary-chat=true`) App Link behavior on physical Android remains unverified until G20/G35 testing.
-- Building `AppWidgetHost` resizing/stacking and drag-and-drop grid from scratch requires disciplined modularization in L03–L05.
+- **Provisional Primary Recommendation:** **Independent Kotlin + Jetpack Compose Foundation** (with standard Android `AppWidgetHost` + `LauncherApps` + Room), proven buildable (`1.52 MB` minified release APK) and API 35 runtime-compatible via the disposable spike `spikes/l00-r1-compose/`.
+- **Contingency:** If physical Moto G20 benchmarking (T04) reveals Compose frame-timing regressions on API 30 / low-RAM hardware, compare a minimal Android Views or hybrid shell before locking L01.
+- **L01 Numeric Thresholds:** Deferred until real Moto G20 stock baseline is captured in T04 (no fabricated thresholds).

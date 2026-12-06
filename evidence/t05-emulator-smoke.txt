@@ -1,0 +1,31 @@
+# T05 Sanitized Android 35 Emulator Compatibility Smoke Test (2026-12-06)
+# Emulator: Android Emulator 37.3.10.0 | AVD: launcher_d_api35 | Image: system-images;android-35;default;x86_64
+# Acceleration: WHPX(10.0.26200) is installed and usable (no BIOS/hypervisor changes, no elevation)
+# NOTE: Emulator results verify runtime compatibility ONLY, NOT physical performance or battery.
+
+=== EMULATOR METADATA ===
+sdk=35
+abi=x86_64
+stock_home=com.android.launcher3/.uioverrides.QuickstepLauncher
+
+=== 1. SPIKE DEBUG (dev.launcherd.spike.l00r1.debug) ===
+Install: Success
+Launch: Status=ok | LaunchState=COLD | TotalTime=2427ms | PID=2362
+Memory: TOTAL PSS=65277 KB | TOTAL RSS=193748 KB | SWAP=0 KB
+HOME Registration: dev.launcherd.spike.l00r1.debug/dev.launcherd.spike.l00r1.MainActivity
+Uninstall: Success
+
+=== 2. SPIKE RELEASE NON-PROD (dev.launcherd.spike.l00r1) ===
+Install: Success
+Launch: Status=ok | LaunchState=COLD | TotalTime=999ms | PID=2455
+Memory: TOTAL PSS=29301 KB | TOTAL RSS=160284 KB | SWAP=0 KB
+Uninstall: Success
+
+=== 3. OLAUNCHER DEBUG (app.olauncher.debug) ===
+Install: Success
+Launch: Status=ok | LaunchState=COLD | TotalTime=2276ms | PID=2517
+Memory: TOTAL PSS=71328 KB | TOTAL RSS=203232 KB | SWAP=0 KB
+Uninstall: Success
+
+=== STOCK HOME RESTORED ===
+stock_home=com.android.launcher3/.uioverrides.QuickstepLauncher
