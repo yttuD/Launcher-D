@@ -63,8 +63,12 @@ Status: discovery; no implementation or base selection approved.
 - D·Organizer: automatic local initial classification with editable categories, manual overrides, custom folders, colors and icons; manual choices always win and survive package updates and reclassification. New or unknown apps must remain discoverable; never silently hide or reorganize manually placed apps.
 - Support manual and alphabetical sorting; optional frequency sorting only with explicit supported permission. Multiple memberships, hidden apps and new-app inbox are proposed details, not independently confirmed. Preserve accessible category labels; no network or external AI needed for categorization. Include migration and import/export tests, uninstall/reinstall and duplicate-label cases.
 
-## D11 — Setup, backups and recovery (OPEN)
-Choose whether first-run experience is instant default, guided optional customization, or mandatory full setup. Define local backup/restore, safe recovery and optional migration from existing launchers only through supported interfaces. Never request broad permissions up front or disable stock home.
+## D11 — Setup, backups and recovery (APPROVED by Product Owner)
+- Premium optional guided onboarding with skip-to-default path; configure visual preset, desktop, gestures, performance profile and optional modules. Request permissions only at point of use; no mandatory account, network, or sensitive permission for core launcher. Use supported Android HOME role selection; retain stock launcher.
+- D·Vault: local versioned export/import of compatible layout, categories, themes, gestures and settings; validated import preview, atomic apply/rollback, last known good configuration, safe reset and upgrade preservation. Exclude credentials, notification contents, ChatGPT prompts, device identifiers and sensitive logs. External widgets and permissions may need rebinding or consent; do not promise unsupported migration. Test corrupt imports, version migration, failed upgrade and recovery.
+
+## D12 — Release and updates (OPEN)
+Decide local signed APK updates via Antigravity/ADB, optional user-initiated GitHub release update checks, or automated check with explicit opt-in and manual install. No silent installs, external accounts, public release of incompatible assets, or signing secrets in Git. Keep stable and experimental channels separate; physical device gates before promotion.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
