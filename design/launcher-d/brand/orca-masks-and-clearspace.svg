@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" width="640" height="220" role="img" aria-label="Orca Adaptive Masks, Clear Space and Minimum Size">
+  <rect width="640" height="220" rx="16" fill="#0A0F0A" stroke="#2C382C"/>
+  <text x="24" y="34" fill="#E6FFE6" font-family="system-ui,sans-serif" font-size="14" font-weight="700">ORCA OFFICIAL IDENTITY · ADAPTIVE MASKS · CLEAR SPACE · MIN SIZE (24dp)</text>
+  <!-- Circle Mask -->
+  <g transform="translate(36, 56)">
+    <circle cx="48" cy="48" r="46" fill="#141E14" stroke="#66FF00" stroke-opacity="0.45"/>
+    <path d="M33 27 H50 C63 27 70 36 70 48 C70 60 63 69 50 69 H33 V27 Z M42 36 V60 H49 C57 60 61 55 61 48 C61 41 57 36 49 36 H42 Z" fill="#66FF00"/>
+    <circle cx="37.5" cy="48" r="3" fill="#E6FFE6"/>
+    <text x="48" y="122" fill="#A9C4A9" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Circle</text>
+  </g>
+  <!-- Squircle Mask -->
+  <g transform="translate(172, 56)">
+    <rect x="2" y="2" width="92" height="92" rx="30" fill="#141E14" stroke="#66FF00" stroke-opacity="0.45"/>
+    <path d="M33 27 H50 C63 27 70 36 70 48 C70 60 63 69 50 69 H33 V27 Z M42 36 V60 H49 C57 60 61 55 61 48 C61 41 57 36 49 36 H42 Z" fill="#66FF00"/>
+    <circle cx="37.5" cy="48" r="3" fill="#E6FFE6"/>
+    <text x="48" y="122" fill="#A9C4A9" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Squircle</text>
+  </g>
+  <!-- Rounded Square Mask -->
+  <g transform="translate(308, 56)">
+    <rect x="2" y="2" width="92" height="92" rx="18" fill="#141E14" stroke="#66FF00" stroke-opacity="0.45"/>
+    <path d="M33 27 H50 C63 27 70 36 70 48 C70 60 63 69 50 69 H33 V27 Z M42 36 V60 H49 C57 60 61 55 61 48 C61 41 57 36 49 36 H42 Z" fill="#66FF00"/>
+    <circle cx="37.5" cy="48" r="3" fill="#E6FFE6"/>
+    <text x="48" y="122" fill="#A9C4A9" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Rounded Sq</text>
+  </g>
+  <!-- Clear Space + Min Size 24dp -->
+  <g transform="translate(456, 56)">
+    <rect x="0" y="0" width="96" height="96" fill="none" stroke="#66FF00" stroke-dasharray="4 3" stroke-opacity="0.6"/>
+    <rect x="16" y="16" width="64" height="64" rx="16" fill="#1A1F1A"/>
+    <path d="M36 30 H49 C58 30 63 37 63 48 C63 59 58 66 49 66 H36 V30 Z M43 37 V59 H48 C54 59 57 55 57 48 C57 41 54 37 48 37 H43 Z" fill="#66FF00"/>
+    <text x="48" y="122" fill="#A9C4A9" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Clear Space (16dp)</text>
+    <!-- 24dp Min Size -->
+    <rect x="116" y="36" width="24" height="24" rx="6" fill="#1A1F1A" stroke="#2C382C"/>
+    <path d="M123 42 H128 C131 42 133 44.5 133 48 C133 51.5 131 54 128 54 H123 V42 Z M125.5 44.5 V51.5 H127.5 C129.5 51.5 130.5 50 130.5 48 C130.5 46 129.5 44.5 127.5 44.5 H125.5 Z" fill="#66FF00"/>
+    <text x="128" y="122" fill="#A9C4A9" font-family="system-ui,sans-serif" font-size="11" text-anchor="middle">Min 24dp</text>
+  </g>
+</svg>
