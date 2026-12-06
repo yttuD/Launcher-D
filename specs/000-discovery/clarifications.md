@@ -54,8 +54,13 @@ Status: discovery; no implementation or base selection approved.
 - Fast incremental results, accent/case normalization, typo tolerance and deterministic ranking; no broad personal-file/contact indexing, background network searches, persistent query logs or additional sensitive permissions for core search.
 - External queries require explicit user selection; never transmit text as the user types. Arithmetic uses a bounded parser, not arbitrary code execution. Exact latency budgets and supported settings/shortcuts pending specification and device testing.
 
-## D09 — Notifications and at-a-glance information (OPEN)
-Decide whether launcher shows simple optional notification badges, an optional actionable notification overview in home/folders/widgets, or a richer local notification center. Any notification access must be explicit, revocable, minimized and never uploaded or logged; respect lock-screen privacy and Android capabilities.
+## D09 — Notifications and at-a-glance information (APPROVED by Product Owner)
+- D·Pulse: optional customizable notification indicators and active notification counts by app and category, grouped previews, and recent activity widget; quick opening of the associated app or supported notification action.
+- Explicit, revocable Android notification-listener permission only when enabled. Core launcher works without it. Event-driven updates, bounded ephemeral state, no permanent notification history by default, no content transmission or logging. Hide sensitive content by default, support per-app exclusion and preview controls; honor Android lock-screen privacy and restricted/sensitive notifications.
+- Count active accessible notifications, not unread messages; handle grouped summaries without double counting and clearly indicate unavailable counts. Verify revocation, device reboot, grouped notifications, work profiles and Android restrictions using synthetic test notifications only.
+
+## D10 — App drawer organization rules (OPEN)
+Choose the default category model: automatic suggestions with user confirmation, automatic categorization with manual overrides and custom folders, or manual-only categories. Define new/uncategorized app behavior and whether multiple category membership is allowed. Keep classification on-device and preserve manual decisions across package updates.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
