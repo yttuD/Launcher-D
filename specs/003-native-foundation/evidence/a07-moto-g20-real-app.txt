@@ -1,0 +1,15 @@
+# A07 Sanitized Physical Moto G20 Benchmark — Real Launcher-D App (2026-12-06)
+# Device: moto g(20) | Android 11 / API 30 | arm64-v8a | 60 Hz (supports 90 Hz, unaltered)
+# Transport: Authorized Wireless ADB (IP, port, pairing code, and serial REDACTED)
+# Build: dev.launcherd.experimental R8 release (non-prod)
+# APK: 1,533,848 bytes (1.46 MiB) | SHA256=73E62FD19FBC024D32C7C0FCC05E430B2B9FF62DD6327425B360C7B3B56C9F22
+
+first_install_cold (Run #0): 3472 ms
+process_cold_runs (5x): 477 ms, 376 ms, 405 ms, 425 ms, 403 ms | MEDIAN=405 ms
+pss_idle_30s:  TOTAL PSS=54006 KiB (52.74 MiB) | RSS=151348 KiB | SWAP PSS=403 KiB
+pss_idle_120s: TOTAL PSS=56566 KiB (55.24 MiB) | RSS=154696 KiB | SWAP PSS=312 KiB
+gfxinfo_after_swipes: Total frames rendered=435 | Janky frames=16 (3.68% jank, 96.32% non-janky) | p90=8 ms | p95=15 ms
+pss_post_nav:  TOTAL PSS=61994 KiB (60.54 MiB) | RSS=162408 KiB | SWAP PSS=309 KiB
+HOME query: dev.launcherd.experimental/dev.launcherd.MainActivity
+Uninstall: Success
+stock_home_after=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)
