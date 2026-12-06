@@ -1,6 +1,6 @@
 # Launcher-D — Grill with Docs
 
-Status: discovery; no implementation or base selection approved.
+Status: product decision round CLOSED (15/15). Discovery authorized; no implementation or base selection approved. D13 supersedes earlier device assignments; D14 confirms D04; D15 is binding.
 
 ## D01 — Home paradigm (APPROVED by Product Owner)
 - Hybrid with its own identity: modular premium desktop, rapid search, gestures and flexible app organization.
@@ -20,7 +20,7 @@ Status: discovery; no implementation or base selection approved.
 - Gesture bindings must be individually reassignable and disableable; preserve standard Android navigation and accessibility. Default mappings are provisional, subject to platform feasibility and conflicts with desktop paging.
 - Notification shade and screen locking must respect Android restrictions and explicit permission consent; no mandatory accessibility service or device admin for core features.
 
-## D04 — Widget strategy (PROVISIONALLY ACCEPTED; user requested additional feature)
+## D04 — Widget strategy (CONFIRMED by D14)
 - Hybrid native Android AppWidget hosting plus lightweight Launcher-D modules, resizing and stacking; exact scope to confirm during specification.
 
 ## D04-A — ChatGPT integration (REQUESTED; feasibility spike required)
@@ -83,8 +83,10 @@ Status: discovery; no implementation or base selection approved.
 - Implement lifecycle-aware hosting, visible-only refresh where controllable, bounded resources, widget bind consent, configuration activities, safe deletion/rebinding and fallback for unavailable providers. Validate stack selection, resizing constraints, process death, rotation/configuration changes, import/restore and provider removal. Do not suppress updates that Android/provider requires; document constraints. Core widgets work offline except explicit external-source features.
 - D04 widget strategy is now confirmed by D14; D04-A ChatGPT integration remains subject to feasibility and agreed fallback.
 
-## D15 — Final scope trade-offs and fallback policy (OPEN)
-Decide how to handle third-party integrations if official interfaces cannot support requested behavior. Preferred: preserve a fully usable local launcher, offer transparent official app handoffs or user-approved alternative providers, and require Product Owner acceptance of any material functional deviation before stable promotion. No claims of unavailable functionality, account extraction, private APIs as production dependencies, ads circumvention or unexpected paid services.
+## D15 — Final scope trade-offs and fallback policy (APPROVED by Product Owner)
+- Supervised technical autonomy: agents may research, prototype in isolated branches, choose technical solutions and resolve nonmaterial issues within agreed constraints. Escalate material UX/scope changes, sensitive permissions not previously approved, destructive actions, and any cost before proceeding. No agent may self-approve its implementation.
+- Launcher-D must remain 100% free to use: no paid API, mandatory subscription, paid dependency, trial-dependent feature, required cloud hosting, advertising or in-app purchase. Use existing local equipment and free/open tooling; no reliance on a quota that would force payment for core functionality. External services are optional and must have free supported paths or be disabled with explicit fallback. Existing optional third-party subscriptions are not a prerequisite and no new billing is authorized.
+- For D·Assist/D·Feed and other constrained features, evaluate supported interfaces, document evidence, provide clearly labeled official handoff or free alternative; obtain owner acceptance for material deviations before Stable. Do not claim unavailable behavior or circumvent proprietary restrictions.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
