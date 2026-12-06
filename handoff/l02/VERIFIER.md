@@ -1,12 +1,13 @@
-# Handoff — VERIFIER (L02 Brand, Design System & Pre-L03 Addendum)
+# Handoff — VERIFIER (L02-R1 Visual & Technical Rework)
 
-- **Lot:** L02 — Brand, Design System & Pre-L03 Technical Addendum
-- **Evidence Commit SHA Verified:** `82cd722d9f4785359708a9629ad2702c3d223231`
+- **Lot:** L02-R1 — Visual Rework & Technical Closure
+- **Evidence Commit SHA Verified:** `ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83`
 - **Execution Mode:** Same-agent separated Verifier stage (distinct from independent ChatGPT Judge final audit)
 - **Date:** 2026-12-06
 
-## Mechanical Verification Results
-1. **Commit Existence:** `git cat-file -e 82cd722d9f4785359708a9629ad2702c3d223231` -> `EXIT=0` (`PASS`).
-2. **Ancestry:** `git merge-base --is-ancestor origin/main 82cd722d9f4785359708a9629ad2702c3d223231` -> `EXIT=0` (`PASS`).
-3. **Evidence Blob Presence & JSON Validation:** All 17 L02 evidence/design blobs verified at `82cd722d9f4785359708a9629ad2702c3d223231`; `tokens.json` and `handoff/l02/RESULT_PACKET.json` parsed via `ConvertFrom-Json` (`PASS`).
-4. **Sanitization & Scope:** Zero secrets, IPs, pairing codes, serials, or APKs in tracked files; PR #1 untouched; Moto G35 untouched; L03 not started (`PASS`).
+## Mechanical Verification & Image Inspection
+1. **Commit Existence & Ancestry:** `git cat-file -e ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83` (`EXIT=0`) and `git merge-base --is-ancestor origin/main ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83` (`EXIT=0`) -> `PASS`.
+2. **Actual Image Inspection:** Visually inspected `prototype-360x800-orca.png` and `brand-comparison-3-directions.png`; recorded minor `.dev-bar` wrapping note honestly in `visual-qa.md` (`PASS`).
+3. **Security & Parser Audit:** Verified zero `eval`/`Function`/`innerHTML` in `index.html` (`SAFE_JS_NO_EVAL_NO_INNERHTML=OK`) and zero sensitive leaks (`ZERO_LEAKS=OK`) -> `PASS`.
+4. **JSON & Blob Verification:** All evidence blobs verified at `ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83`; `RESULT_PACKET.json` parsed via `ConvertFrom-Json` (`PASS`).
+5. **Scope Compliance:** PR #3 kept open (no merge), L03 not started, Moto G35 untouched, `$0` cost (`PASS`).
