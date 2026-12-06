@@ -1,0 +1,33 @@
+# T00 Sanitized Environment Capture (2026-12-06)
+
+$ git rev-parse HEAD
+b54ad8bb495b26148888aa842a3eedc6c37adc59
+
+$ git branch --show-current
+discovery/l00-base-evaluation
+
+$ git --version
+git version 2.50.0.windows.1
+
+$ gh --version
+gh version 2.103.0 (2026-10-21)
+
+$ java -version
+openjdk version "21.0.12.1" 2026-08-18 LTS
+OpenJDK Runtime Environment Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.12.1+1 (build 21.0.12.1+1-LTS, mixed mode, sharing)
+
+$ ANDROID_HOME
+C:\Android
+Platforms: android-34, android-35, android-36
+Build-Tools: 34.0.0, 35.0.0, 36.0.0
+NDK: 26.1.10909125, 27.1.12297006
+Emulator: EMULATOR_NOT_FOUND
+
+$ adb version
+Android Debug Bridge version 1.0.41
+Version 37.0.1-15733141
+
+$ adb devices -l
+List of devices attached
+(none)
