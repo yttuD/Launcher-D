@@ -1,6 +1,7 @@
 # L02 — Brand Identity & 3 Original Directions (`specs/002-design/branding.md`)
 
-- **Status:** `PROPOSED` (Pending Product Owner & ChatGPT Judge selection before L03)
+- **Status:** **`APPROVED` (Product Owner Decision D16 — Orca ratified as official Launcher-D identity)**; Android release asset integration & verification remain pending for L03+.
+- **Archived Alternatives:** Monolith (Direction B) and Pulse Grid (Direction C) are archived as conceptual alternatives; Obsidian and Titanium remain optional theme presets.
 
 ## 1. Three Original Brand Directions (Not Recolors)
 

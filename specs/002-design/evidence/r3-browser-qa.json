@@ -1,0 +1,306 @@
+{
+  "command": "node design/launcher-d/qa/run-browser-qa.mjs",
+  "nodeVersion": "v22.23.4",
+  "browser": "Edg/158.0.4370.61",
+  "tests": [
+    {
+      "name": "home_360x800_100_no_clip",
+      "status": "PASS",
+      "detail": {
+        "innerWidth": 360,
+        "innerHeight": 800,
+        "dpr": 1,
+        "rootClientW": 360,
+        "rootScrollW": 360,
+        "scrScrollW": 331,
+        "scrClientW": 331,
+        "vpRect": {
+          "w": 360,
+          "h": 800
+        },
+        "navRight": 360,
+        "studioRight": 355,
+        "camRight": 346,
+        "bodyFont": 16,
+        "clockFont": 45.6,
+        "deviceLabel": "16:40 · Moto G20 (360×800 Sim)"
+      }
+    },
+    {
+      "name": "home_360x800_200_font_scale_and_no_horiz_overflow",
+      "status": "PASS",
+      "detail": {
+        "innerWidth": 360,
+        "innerHeight": 800,
+        "dpr": 1,
+        "rootClientW": 360,
+        "rootScrollW": 360,
+        "scrScrollW": 302,
+        "scrClientW": 302,
+        "vpRect": {
+          "w": 360,
+          "h": 800
+        },
+        "navRight": 360,
+        "studioRight": 350,
+        "camRight": 331,
+        "bodyFont": 32,
+        "clockFont": 91.2,
+        "deviceLabel": "16:40 · Moto G20 (360×800 Sim)"
+      }
+    },
+    {
+      "name": "home_412x915_100_no_clip",
+      "status": "PASS",
+      "detail": {
+        "innerWidth": 412,
+        "innerHeight": 915,
+        "dpr": 1,
+        "rootClientW": 412,
+        "rootScrollW": 412,
+        "scrScrollW": 383,
+        "scrClientW": 383,
+        "vpRect": {
+          "w": 412,
+          "h": 915
+        },
+        "navRight": 412,
+        "studioRight": 407,
+        "camRight": 398,
+        "bodyFont": 16,
+        "clockFont": 45.6,
+        "deviceLabel": "16:40 · Moto G35 (412×915 Sim)"
+      }
+    },
+    {
+      "name": "home_412x915_200_no_horiz_overflow",
+      "status": "PASS",
+      "detail": {
+        "innerWidth": 412,
+        "innerHeight": 915,
+        "dpr": 1,
+        "rootClientW": 412,
+        "rootScrollW": 412,
+        "scrScrollW": 354,
+        "scrClientW": 354,
+        "vpRect": {
+          "w": 412,
+          "h": 915
+        },
+        "navRight": 412,
+        "studioRight": 402,
+        "camRight": 383,
+        "bodyFont": 32,
+        "clockFont": 91.2,
+        "deviceLabel": "16:40 · Moto G35 (412×915 Sim)"
+      }
+    },
+    {
+      "name": "drawer_360x800_no_clip",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "control_360x800_no_clip",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "studio_360x800_no_clip",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "onboarding_360x800",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "vault_recovery_360x800",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "feed_error_360x800",
+      "status": "PASS",
+      "detail": {
+        "pngW": 360,
+        "pngH": 800,
+        "rootScrollW": 360,
+        "rootClientW": 360
+      }
+    },
+    {
+      "name": "widget_edit_resize_360x800",
+      "status": "PASS",
+      "detail": {
+        "isTall": true
+      }
+    },
+    {
+      "name": "runtime_touch_gestures_spatial_paging",
+      "status": "PASS",
+      "detail": {
+        "s1": {
+          "screen": "feed",
+          "activeNav": "nav-feed"
+        },
+        "s2": {
+          "screen": "home",
+          "activeNav": "nav-home"
+        },
+        "s3": {
+          "screen": "control",
+          "activeNav": "nav-control"
+        },
+        "s4": {
+          "screen": "home",
+          "activeNav": "nav-home"
+        },
+        "s5": {
+          "screen": "drawer",
+          "activeNav": "nav-drawer"
+        }
+      }
+    },
+    {
+      "name": "runtime_keyboard_focus_and_reduced_motion",
+      "status": "PASS",
+      "detail": {
+        "focused": "INPUT",
+        "reducedMotionDur": "0ms"
+      }
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "home-360x800-100.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 73196
+    },
+    {
+      "file": "home-360x800-200.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 95313
+    },
+    {
+      "file": "home-412x915-100.png",
+      "cssW": 412,
+      "cssH": 915,
+      "dpr": 1,
+      "pngW": 412,
+      "pngH": 915,
+      "bytes": 87084
+    },
+    {
+      "file": "home-412x915-200.png",
+      "cssW": 412,
+      "cssH": 915,
+      "dpr": 1,
+      "pngW": 412,
+      "pngH": 915,
+      "bytes": 113928
+    },
+    {
+      "file": "drawer-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 76837
+    },
+    {
+      "file": "control-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 69616
+    },
+    {
+      "file": "studio-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 63288
+    },
+    {
+      "file": "onboarding-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 30222
+    },
+    {
+      "file": "vault-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 30376
+    },
+    {
+      "file": "feed-error-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 68901
+    },
+    {
+      "file": "widget-edit-360x800.png",
+      "cssW": 360,
+      "cssH": 800,
+      "dpr": 1,
+      "pngW": 360,
+      "pngH": 800,
+      "bytes": 72036
+    }
+  ],
+  "summary": {
+    "total": 13,
+    "passed": 13,
+    "failed": 0
+  }
+}

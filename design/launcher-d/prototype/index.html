@@ -92,11 +92,15 @@
   .btn:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .spacer { flex: 1; min-height: 0.5rem; }
   .dock-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.45rem; }
+  html.font-200 .dock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.font-200 .metric-2 { grid-template-columns: 1fr; }
+  html.font-200 .page-dots { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  html.font-200 .nav-ctl span { display: none; }
   .icon-tile {
-    min-height: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 0.95rem;
+    min-height: 64px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 0.95rem;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem;
     color: var(--text); font-size: 0.7rem; cursor: pointer; position: relative; padding: 0.35rem 0.2rem;
-    overflow: hidden; text-overflow: ellipsis;
+    overflow-wrap: anywhere;
   }
   .badge-num {
     position: absolute; top: 3px; right: 5px; background: var(--accent); color: var(--on-accent);
@@ -453,6 +457,7 @@ function toggleVp() { setViewportMode(!g35); }
 let f200 = false;
 function setFont200(on) {
   f200 = on;
+  document.documentElement.classList.toggle('font-200', f200);
   document.documentElement.style.fontSize = f200 ? '200%' : '100%';
   document.getElementById('btn-f200').textContent = f200 ? 'Texto 200%' : 'Texto 100%';
 }
@@ -490,10 +495,25 @@ zone.addEventListener('pointerup', e => {
     if (currentScreen === 'home') go(dx > 0 ? 'feed' : 'control');
     else if (currentScreen === 'feed' && dx < 0) go('home');
     else if (currentScreen === 'control' && dx > 0) go('home');
-  } else if (dy < -60 && Math.abs(dy) > Math.abs(dx) * 1.2 && currentScreen === 'home') {
+  } else if (dy < -60 && Math.abs(dy) > Math.abs(dx) * 1.2 && currentScreen === 'home' && zone.scrollTop === 0) {
     go('drawer');
   }
 });
+let tsx = 0, tsy = 0, ttrack = false;
+zone.addEventListener('touchstart', e => {
+  if (e.target.closest('input, button') || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  tsx = t.clientX; tsy = t.clientY; ttrack = true;
+}, { passive: true });
+zone.addEventListener('touchend', e => {
+  if (!ttrack || !e.changedTouches.length) return;
+  ttrack = false;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - tsx, dy = t.clientY - tsy;
+  if (dy < -60 && Math.abs(dy) > Math.abs(dx) * 1.2 && currentScreen === 'home' && zone.scrollTop === 0) {
+    go('drawer');
+  }
+}, { passive: true });
 
 // URL Query Params for Clean Phone-Only Automated Screenshot Capture
 const params = new URLSearchParams(window.location.search);
