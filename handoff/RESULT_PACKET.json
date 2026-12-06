@@ -1,8 +1,8 @@
 {
-  "lot": "L00",
+  "lot": "L00-R1",
   "branch": "discovery/l00-base-evaluation",
-  "base_sha": "b54ad8bb495b26148888aa842a3eedc6c37adc59",
-  "head_sha": "a7fd68d49f077de5e68ed858e72a3eedc6c37adc59",
+  "base_sha": "909b087e54e8f3343bd09f93ddb5570bfb9c4c8f",
+  "head_sha": "c99f169ba9e5dbf9279535512408dd5f6ccd0c2a",
   "executor": "Antigravity",
   "model": "Gemini 4 Neon (Low)",
   "tasks": {
@@ -11,7 +11,7 @@
     "T02": "PASS",
     "T03": "PASS",
     "T04": "NOT_RUN",
-    "T05": "NOT_RUN",
+    "T05": "PASS",
     "T06": "PASS",
     "T07": "PASS",
     "T08": "PASS",
@@ -19,10 +19,11 @@
     "T10": "PASS"
   },
   "test_statuses": {
-    "reproducible_builds_t03": "PASS",
+    "upstream_repeat_build_olauncher": "PASS",
+    "disposable_spike_compose_builds": "PASS",
+    "android_35_emulator_smoke_t05": "PASS",
     "moto_g20_physical_t04": "NOT_RUN",
-    "android_emulator_t05": "NOT_RUN",
-    "sanitization_and_negative_checks": "PASS"
+    "git_traceability_and_sanitization": "PASS"
   },
   "evidence_paths": [
     "specs/000-discovery/environment.md",
@@ -36,23 +37,21 @@
     "specs/000-discovery/ADR-0001-proposed.md",
     "evidence/t00-environment.txt",
     "evidence/t03-builds.txt",
-    "handoff/WORKER.md",
-    "handoff/TESTER.md",
-    "handoff/VERIFIER.md"
+    "evidence/t03-repeat-and-spike-builds.txt",
+    "evidence/t05-emulator-smoke.txt",
+    "spikes/l00-r1-compose/README.md"
   ],
   "blockers": [
-    "Moto G20 not connected via ADB (T04 physical baseline and smoke tests NOT_RUN)",
-    "Android Emulator / AVD not installed locally (T05 emulator runtime tests NOT_RUN)",
-    "LawnchairLauncher/lawnfeed has no LICENSE file (hard blocker for code incorporation)"
+    "Moto G20 wireless ADB connection failed (awaiting owner pairing code + current IP:port and explicit debug install/HOME consent for T04)",
+    "ChatGPT Judge final verdict required on PR #1 before L01"
   ],
   "recommendations": [
-    "Primary: Independent Kotlin + Jetpack Compose foundation (minSdk 28/29, compileSdk 35/36, standard AppWidgetHost + LauncherApps + Room)",
-    "Alternative: Fork GraceLauncher or openLauncher under GPL-3.0 if Judge prefers starting from an existing Compose launcher",
-    "D-Feed: Native local public RSS/Atom reader + optional official Google App handoff (reject Lawnfeed)",
-    "D-Assist: Verified Temporary Chat App Link if supported on physical device, with clearly labeled manual handoff fallback"
+    "Provisional Primary: Independent Kotlin + Jetpack Compose foundation (proven buildable at 1.52 MB minified release APK and API 35 runtime-compatible via spikes/l00-r1-compose/)",
+    "Contingency: Compare minimal Views or hybrid shell if Moto G20 T04 reveals Compose frame-timing regressions",
+    "Do not incorporate Lawnfeed; treat ChatGPT Temporary Chat URL and Google News/RSS as candidates subject to verification and owner acceptance"
   ],
   "next_proposed_actions": [
-    "Await ChatGPT Judge verdict on ADR-0001-proposed.md and L00 package",
-    "Owner connects Moto G20 via authorized ADB (or installs Android Emulator) for baseline measurements before L03"
+    "Connect Moto G20 via authorized wireless ADB to execute T04 physical baseline and spike comparison",
+    "Submit updated PR #1 to ChatGPT Judge for L00-R1 audit"
   ]
 }
