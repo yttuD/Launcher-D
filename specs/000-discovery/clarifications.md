@@ -37,8 +37,14 @@ Status: discovery; no implementation or base selection approved.
 - Support local saving, importing and exporting configurations with schema versioning, validation and safe fallback; no secrets, prompts or device-specific sensitive data in exports. No commercial dependency.
 - Proposed initial presets: Orca (brand default), Obsidian, Titanium; final visuals and accessibility contrast pending design review. Avoid always-on effects, expensive blur and live wallpaper dependencies by default. All customization must respect performance budgets and accessible reduced-motion preferences.
 
-## D06 — Motion and performance policy (OPEN)
-Choose default balance between visual richness and resource consumption: lightweight minimal motion, adaptive balanced motion, or visual-first effects. Define manual profiles and physical-device benchmarks before acceptance.
+## D06 — Motion and performance policy (APPROVED by Product Owner)
+- Adaptive performance: premium internal motion with energy-aware and thermal-aware degradation using supported Android APIs; no continuous polling or persistent service for this feature.
+- Proposed profiles: Eco, Balanced (default), Ultra (optional); respect system battery saver, reduced-motion and thermal limits, including manual overrides within safe limits. Exact transition durations and effects pending measured design review.
+- Use bounded caches, lazy loading, lifecycle-aware updates and avoid unnecessary redraws and continuous animation. Preserve standard system transitions and document platform limitations.
+- Physical Moto G35 A/B benchmarks against stock launcher, matched conditions and repeatable scenarios; report frame timing/jank, memory, idle CPU, energy proxy/limitations, refresh rate and thermal state. No unsupported savings claims. Targets and thresholds to be defined in benchmark protocol before implementation.
+
+## D07 — Scope of device optimization (OPEN)
+Decide whether optimization is limited to the launcher itself or includes optional lightweight local device insights and shortcuts to supported Android settings. No root, task killers, automatic app termination, or misleading system-wide optimization claims.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
