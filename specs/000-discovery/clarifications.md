@@ -67,8 +67,13 @@ Status: discovery; no implementation or base selection approved.
 - Premium optional guided onboarding with skip-to-default path; configure visual preset, desktop, gestures, performance profile and optional modules. Request permissions only at point of use; no mandatory account, network, or sensitive permission for core launcher. Use supported Android HOME role selection; retain stock launcher.
 - D·Vault: local versioned export/import of compatible layout, categories, themes, gestures and settings; validated import preview, atomic apply/rollback, last known good configuration, safe reset and upgrade preservation. Exclude credentials, notification contents, ChatGPT prompts, device identifiers and sensitive logs. External widgets and permissions may need rebinding or consent; do not promise unsupported migration. Test corrupt imports, version migration, failed upgrade and recovery.
 
-## D12 — Release and updates (OPEN)
-Decide local signed APK updates via Antigravity/ADB, optional user-initiated GitHub release update checks, or automated check with explicit opt-in and manual install. No silent installs, external accounts, public release of incompatible assets, or signing secrets in Git. Keep stable and experimental channels separate; physical device gates before promotion.
+## D12 — Release and updates (APPROVED by Product Owner)
+- D·Update: integrated user-initiated update checks/downloads from approved GitHub releases, optional low-frequency update notifications (opt-in, disabled by default), changelog and Stable/Experimental channels. Installation requires explicit user confirmation through supported Android mechanisms; no silent install. No mandatory account or network for core launcher.
+- Pin expected package identity and signing certificate; verify signed artifact, version, checksum from trusted release metadata and compatibility before install. No signing secrets, access tokens or private data in Git. Fail closed on integrity or downgrade errors. Support backup before upgrade and recovery without disabling stock HOME. Private distribution if needed; never embed repository credentials in APK.
+- Separate experimental application ID proposed for side-by-side testing, subject to widget/HOME role compatibility; never overwrite stable automatically. Stable promotion requires independent judge approval and physical Moto G35 evidence. No real releases or installs authorized merely by this decision.
+
+## D13 — Delivery priorities and scope (OPEN)
+Choose staged usable core first, feature-complete first release, or vertical slices with explicit stable/experimental gates. All approved requirements remain in scope; distinguish release sequencing from removing functionality. Resolve D04 widget scope explicitly and carry forward D·Assist/D·Feed feasibility gates before implementation.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
