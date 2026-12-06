@@ -49,8 +49,13 @@ Status: discovery; no implementation or base selection approved.
 - D·Feed requirement: general news, preferably sourced from Google like stock Discover, Launcher-D styling, no launcher-added ads. Google Discover personalization, full custom rendering and removal of provider ads cannot be promised. Evaluate Lawnfeed integration (https://github.com/LawnchairLauncher/lawnfeed) and its license/security/compatibility; do not require root, disabling Play Protect or private credential extraction. If official/safe integration not feasible, propose an independently styled local reader with public RSS/Atom feeds and Google News feeds only if permitted and technically viable; distinguish it clearly from personalized Discover. Official Discover handoff is an alternative. No provider-ad circumvention or scraping of private feeds; no new paid dependency. Cache bounded, lazy refresh on visibility/manual refresh, no mandatory network for core launcher. Actual provider choice remains pending evidence and owner acceptance.
 - Reference: https://github.com/LawnchairLauncher/docs/blob/main/help/integrations/google-feed.md ; https://support.google.com/websearch/answer/2819496
 
-## D08 — Search scope (OPEN)
-Choose app-only search, unified on-device search of apps/settings/shortcuts plus optional external search actions, or broad indexed personal content search with additional permissions. Avoid background indexing and require explicit opt-in for sensitive content.
+## D08 — Search scope (APPROVED by Product Owner)
+- D·Search: unified local search of installed apps, categories, supported system settings, launcher actions, shortcuts and safe arithmetic evaluation; explicit external actions to Google and ChatGPT/D·Assist, subject to its temporary-chat feasibility and consent requirements.
+- Fast incremental results, accent/case normalization, typo tolerance and deterministic ranking; no broad personal-file/contact indexing, background network searches, persistent query logs or additional sensitive permissions for core search.
+- External queries require explicit user selection; never transmit text as the user types. Arithmetic uses a bounded parser, not arbitrary code execution. Exact latency budgets and supported settings/shortcuts pending specification and device testing.
+
+## D09 — Notifications and at-a-glance information (OPEN)
+Decide whether launcher shows simple optional notification badges, an optional actionable notification overview in home/folders/widgets, or a richer local notification center. Any notification access must be explicit, revocable, minimized and never uploaded or logged; respect lock-screen privacy and Android capabilities.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
