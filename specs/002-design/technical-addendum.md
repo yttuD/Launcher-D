@@ -8,7 +8,8 @@
 - **120 s Settled Idle PSS (5 samples):** `50.11`, `50.05`, `49.85`, `49.85`, `49.85 MiB` -> **Median `49.85 MiB`**, Max `50.11 MiB` (`<= 150 MiB` gate **`PASS`**, zero upward drift).
 - **Idle CPU:** `0%` active CPU in settled foreground idle.
 - **Raw Evidence:** [evidence/b06-moto-g20-5x-pss.txt](evidence/b06-moto-g20-5x-pss.txt).
-- **Explicit Limits:** No stock superiority claimed; `gfxinfo` non-jank (`97.72%` in L01) is distinguished from individual FrameTimeline deadlines; 90 Hz not supported on Moto G20 (60 Hz hardware); extended battery deferred to L07.
+- **Explicit Limits:** No stock superiority claimed; `gfxinfo` non-jank (`97.72%` in L01) is distinguished from individual FrameTimeline deadlines; Moto G20 hardware supports `720×1600 @ 90.0 Hz` (`modeId=1`) and `60.0 Hz` (`modeId=2`, active `baseModeId=2` — not altered without owner authorization); extended battery deferred to L07.
+- **Full Resolved Transitive Dependency Graph (D07):** Generated via `.\gradlew.bat :app:dependencies --configuration releaseRuntimeClasspath --no-daemon` (`425` lines) -> [evidence/d07-resolved-dependencies.txt](evidence/d07-resolved-dependencies.txt).
 
 ## 2. Completed NFR-05 & NFR-06 Traceability (Missing in L01 A03)
 - **NFR-05 (UX & Accessibility):** Mapped to `design/launcher-d/tokens/tokens.json`, `specs/002-design/accessibility.md` (WCAG AAA Orca contrast, 48dp touch targets, Spanish-first labels, reduced motion), and `visual-qa.md`.

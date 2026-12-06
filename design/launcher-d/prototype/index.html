@@ -3,297 +3,514 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Launcher-D — Prototipo Interactivo L02 (Offline / Datos Sintéticos)</title>
+<title>Launcher-D — Prototipo de Escritorio Android L02-R1 (Offline / SVG / Seguro)</title>
 <style>
   :root, [data-theme="orca"] {
-    --bg: #0A0F0A; --surface: #1A1F1A; --surface-2: #222922; --border: #2C382C;
-    --accent: #66FF00; --accent-2: #22CC44; --text: #E6FFE6; --muted: #9EB89E;
-    --on-accent: #0A0F0A; --danger: #FF5C5C; --warn: #FFB84D; --dur: 220ms;
+    --bg: #0A0F0A; --wall: radial-gradient(circle at 22% 18%, #162616 0%, #0A0F0A 62%, #050805 100%);
+    --surface: rgba(24, 31, 24, 0.88); --surface-solid: #1A1F1A; --surface-2: #222B22;
+    --border: #3B4E3B; --accent: #66FF00; --accent-2: #22CC44;
+    --text: #E6FFE6; --muted: #A9C4A9; --on-accent: #0A0F0A; --warn: #FFB84D; --dur: 220ms;
   }
   [data-theme="obsidian"] {
-    --bg: #000000; --surface: #111315; --surface-2: #1B1F23; --border: #272D33;
-    --accent: #4ADE80; --accent-2: #22C55E; --text: #F3F4F6; --muted: #9CA3AF; --on-accent: #000000;
+    --bg: #000000; --wall: radial-gradient(circle at 50% 10%, #111518 0%, #000000 70%);
+    --surface: rgba(17, 19, 21, 0.92); --surface-solid: #111315; --surface-2: #1C2024;
+    --border: #3A424A; --accent: #4ADE80; --accent-2: #22C55E;
+    --text: #F3F4F6; --muted: #A1AAB6; --on-accent: #000000;
   }
   [data-theme="titanium"] {
-    --bg: #121417; --surface: #1D2126; --surface-2: #272C33; --border: #363D47;
-    --accent: #7DD3FC; --accent-2: #38BDF8; --text: #F1F5F9; --muted: #94A3B8; --on-accent: #0B1117;
+    --bg: #121417; --wall: radial-gradient(circle at 75% 15%, #1E293B 0%, #121417 65%);
+    --surface: rgba(29, 33, 38, 0.9); --surface-solid: #1D2126; --surface-2: #282E36;
+    --border: #475261; --accent: #7DD3FC; --accent-2: #38BDF8;
+    --text: #F1F5F9; --muted: #A3B1C2; --on-accent: #0B1117;
   }
   [data-reduced-motion="true"] { --dur: 0ms; }
   @media (prefers-reduced-motion: reduce) { :root { --dur: 0ms; } }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
   body {
-    background: #050705; color: var(--text); font-family: system-ui, -apple-system, Roboto, sans-serif;
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; gap: 12px;
+    background: #040604; color: var(--text); font-family: system-ui, -apple-system, Roboto, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 0.5rem;
   }
-  .toolbar {
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
-    background: #121612; border: 1px solid #243024; padding: 10px 14px; border-radius: 14px; max-width: 920px;
+  .dev-bar {
+    display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; align-items: center;
+    background: #101410; border: 1px solid #2C382C; border-radius: 0.75rem; padding: 0.5rem; max-width: 100%;
   }
-  .toolbar button, .toolbar select {
-    min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 600;
+  .dev-btn {
+    min-height: 48px; min-width: 48px; padding: 0.4rem 0.75rem; border-radius: 0.65rem;
+    border: 1px solid var(--border); background: var(--surface-solid); color: var(--text);
+    font-size: 0.78rem; font-weight: 600; cursor: pointer;
   }
-  .toolbar button.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .badge-demo { font-size: 11px; color: var(--warn); background: #2A2010; padding: 4px 8px; border-radius: 8px; }
-  .phone-frame {
-    width: 360px; height: 800px; background: var(--bg); border: 2px solid var(--border);
-    border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; position: relative;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.65); transition: width var(--dur), height var(--dur);
+  .dev-btn.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .launcher-viewport {
+    width: 100%; max-width: 360px; min-height: 760px; background: var(--wall);
+    border: 1px solid var(--border); border-radius: 1.75rem; overflow: hidden;
+    display: flex; flex-direction: column; position: relative; touch-action: pan-y;
   }
-  .phone-frame.vp-g35 { width: 412px; height: 915px; }
-  .phone-frame.font-200 { font-size: 135%; }
-  .status-bar {
-    display: flex; justify-content: space-between; padding: 10px 20px 6px; font-size: 12px; color: var(--muted);
+  .launcher-viewport.vp-g35 { max-width: 412px; min-height: 860px; }
+  .sys-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.65rem 1.1rem 0.35rem; font-size: 0.75rem; color: var(--muted);
   }
-  .pages { flex: 1; overflow-y: auto; padding: 10px 16px 80px; }
-  .page { display: none; flex-direction: column; gap: 12px; }
-  .page.active { display: flex; }
-  .card {
-    background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
-    display: flex; flex-direction: column; gap: 8px;
+  .screen-area { flex: 1; overflow-y: auto; padding: 0.5rem 1rem 5.5rem; display: flex; flex-direction: column; gap: 0.85rem; }
+  .screen { display: none; flex-direction: column; gap: 0.85rem; }
+  .screen.active { display: flex; }
+  .hero-clock { padding: 0.5rem 0.25rem 0.25rem; }
+  .clock-time { font-size: 3.1rem; font-weight: 700; letter-spacing: -0.04em; line-height: 1; color: var(--text); }
+  .clock-meta { font-size: 0.82rem; color: var(--muted); margin-top: 0.25rem; }
+  .pill-search {
+    display: flex; align-items: center; gap: 0.5rem; min-height: 48px; padding: 0.25rem 0.85rem;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
   }
-  .clock { font-size: 46px; font-weight: 700; letter-spacing: -1px; color: var(--text); line-height: 1.05; }
-  .date { font-size: 13px; color: var(--muted); }
-  .accent-tag {
-    display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-    background: rgba(102,255,0,0.12); color: var(--accent); border: 1px solid var(--border); width: fit-content;
+  .pill-search input {
+    flex: 1; background: transparent; border: none; color: var(--text); font-size: 0.9rem; outline: none; min-height: 44px; min-width: 0;
   }
-  .search-bar {
-    display: flex; gap: 8px; background: var(--surface); border: 1px solid var(--border);
-    border-radius: 16px; padding: 4px 12px; align-items: center; min-height: 48px;
+  .widget-stack {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 1.25rem; padding: 0.85rem;
+    display: flex; flex-direction: column; gap: 0.5rem; transition: min-height var(--dur);
   }
-  .search-bar input {
-    flex: 1; background: transparent; border: none; color: var(--text); font-size: 14px; outline: none; min-height: 40px;
-  }
+  .widget-stack.tall { min-height: 11.5rem; justify-content: space-between; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .tag-concept { font-size: 0.7rem; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); padding: 0.15rem 0.5rem; border-radius: 999px; }
   .btn {
-    min-height: 48px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--border);
-    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 48px; min-width: 48px; padding: 0.55rem 0.9rem; border-radius: 0.85rem;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    font-size: 0.82rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
   }
   .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .btn:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .app-tile {
-    min-height: 64px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-    font-size: 11px; color: var(--text); cursor: pointer; position: relative; padding: 6px;
+  .btn:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dock-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; margin-top: auto; }
+  .icon-tile {
+    min-height: 68px; background: var(--surface); border: 1px solid var(--border); border-radius: 1rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+    color: var(--text); font-size: 0.72rem; cursor: pointer; position: relative; padding: 0.4rem;
   }
-  .app-dot { position: absolute; top: 6px; right: 6px; background: var(--accent); color: var(--on-accent); font-size: 10px; font-weight: 800; padding: 1px 5px; border-radius: 999px; }
-  .cat-chip {
-    min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
-    background: var(--surface); color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer;
+  .badge-num {
+    position: absolute; top: 4px; right: 6px; background: var(--accent); color: var(--on-accent);
+    font-size: 0.65rem; font-weight: 800; padding: 0.05rem 0.38rem; border-radius: 999px;
   }
-  .cat-chip.active { border-color: var(--accent); background: var(--surface-2); color: var(--accent); }
-  .bottom-nav {
-    position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface); border-top: 1px solid var(--border);
-    display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px; gap: 4px;
+  .page-dots {
+    position: absolute; bottom: 0; left: 0; right: 0; background: var(--surface-solid); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(5, 1fr); padding: 0.25rem 0.4rem; gap: 0.2rem;
   }
-  .nav-btn {
-    min-height: 48px; background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
-    border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  .nav-ctl {
+    min-height: 48px; background: transparent; border: none; color: var(--muted); border-radius: 0.75rem;
+    font-size: 0.68rem; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
   }
-  .nav-btn.active { color: var(--accent); background: var(--surface-2); }
-  .muted { color: var(--muted); font-size: 12px; }
-  .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .metric-box { background: var(--surface-2); border-radius: 12px; padding: 10px; }
-  .metric-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+  .nav-ctl.active { color: var(--accent); background: var(--surface-2); }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chip {
+    min-height: 48px; padding: 0.4rem 0.85rem; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  }
+  .chip.active { border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+  .muted { color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+  .metric-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 0.75rem; }
+  .metric-big { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+  svg.ico { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  .modal-sheet {
+    position: absolute; inset: 0; background: rgba(5, 8, 5, 0.94); padding: 1.1rem;
+    display: none; flex-direction: column; gap: 0.75rem; overflow-y: auto; z-index: 20;
+  }
+  .modal-sheet.open { display: flex; }
 </style>
 </head>
 <body>
-  <div class="toolbar" role="region" aria-label="Controles del prototipo L02">
-    <span class="badge-demo">PROTOTIPO L02 · DATOS SINTÉTICOS · NO ES ANDROID REAL</span>
-    <button onclick="setTheme('orca')" id="t-orca" class="active">Orca</button>
-    <button onclick="setTheme('obsidian')" id="t-obsidian">Obsidian</button>
-    <button onclick="setTheme('titanium')" id="t-titanium">Titanium</button>
-    <button onclick="toggleViewport()" id="btn-vp">Viewport: 360×800 (G20)</button>
-    <button onclick="toggleMotion()" id="btn-motion">Motion: Balanced</button>
-    <button onclick="toggleFont()" id="btn-font">Texto: 100%</button>
+  <div class="dev-bar" role="region" aria-label="Controles de evaluación L02-R1">
+    <span class="tag-concept">PROTOTIPO L02-R1 · SINTÉTICO · OFFLINE</span>
+    <button class="dev-btn active" id="th-orca" onclick="setTheme('orca')">Orca</button>
+    <button class="dev-btn" id="th-obsidian" onclick="setTheme('obsidian')">Obsidian</button>
+    <button class="dev-btn" id="th-titanium" onclick="setTheme('titanium')">Titanium</button>
+    <button class="dev-btn" id="btn-vp" onclick="toggleVp()">360×800 (G20)</button>
+    <button class="dev-btn" id="btn-f200" onclick="toggleFont200()">Texto 100%</button>
+    <button class="dev-btn" id="btn-redm" onclick="toggleMotion()">Motion: Balanced</button>
+    <button class="dev-btn" onclick="openSheet('onboarding')">Onboarding</button>
   </div>
 
-  <main class="phone-frame" id="phone" aria-label="Simulador móvil Launcher-D">
-    <div class="status-bar"><span>16:40 · Moto G20 (Sim)</span><span>Wi-Fi · 80%</span></div>
+  <main class="launcher-viewport" id="viewport" aria-label="Escritorio Launcher-D">
+    <div class="sys-bar"><span>16:40 · Moto G20 (Sim)</span><span>Wi-Fi · 80%</span></div>
 
-    <div class="pages">
-      <!-- PAGE 0: D·FEED -->
-      <section class="page" id="page-feed" aria-label="D·Feed Noticias">
-        <div class="row" style="justify-content:space-between">
+    <div class="screen-area" id="swipe-zone">
+      <!-- SCREEN 0: D·FEED (Swipe Right from Home) -->
+      <section class="screen" id="scr-feed" aria-label="D·Feed Noticias">
+        <div class="row-between">
           <h2>D·Feed</h2>
-          <span class="accent-tag">RSS Público · Sintético</span>
+          <span class="tag-concept">RSS Público · No verificado</span>
         </div>
-        <p class="muted">Lector RSS local con estilo Orca. Sin anuncios del launcher. No equivale a Google Discover personalizado.</p>
-        <div class="card">
-          <span class="muted">TECNOLOGÍA · HACE 12 MIN (EJEMPLO)</span>
-          <strong>Android 15 refuerza controles de privacidad en notificaciones sensibles</strong>
-          <p class="muted">Fuente pública RSS de ejemplo. Actualización perezosa al abrir la página.</p>
+        <div class="chip-row">
+          <button class="chip active" onclick="setFeedState('ok', this)">Normal</button>
+          <button class="chip" onclick="setFeedState('offline', this)">Offline</button>
+          <button class="chip" onclick="setFeedState('empty', this)">Vacío</button>
+          <button class="chip" onclick="setFeedState('error', this)">Error</button>
         </div>
-        <div class="card">
-          <span class="muted">CIENCIA · HACE 1 H (EJEMPLO)</span>
-          <strong>Avances en eficiencia energética para pantallas móviles de 120 Hz</strong>
-        </div>
-        <button class="btn" aria-label="Abrir Google Discover oficial">Abrir Google Discover oficial ↗</button>
+        <div id="feed-body" class="widget-stack"></div>
+        <button class="btn" onclick="toast('Handoff manual a Google Discover oficial (concepto)')">Abrir Google Discover oficial</button>
       </section>
 
-      <!-- PAGE 1: D·HOME -->
-      <section class="page active" id="page-home" aria-label="D·Home Escritorio">
-        <div>
-          <div class="clock">16:40</div>
-          <div class="date">Dom, 6 Dic · Perfil: Balanced · Orca</div>
+      <!-- SCREEN 1: D·HOME (Center Desktop) -->
+      <section class="screen active" id="scr-home" aria-label="D·Home Escritorio">
+        <div class="hero-clock">
+          <div class="clock-time">16:40</div>
+          <div class="clock-meta">Domingo, 6 de diciembre · Orca · Deslizá ◀ ▶ ▲</div>
         </div>
 
-        <div class="search-bar">
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="text" placeholder="D·Search: apps, ajustes o 12*8..." aria-label="Buscar aplicaciones o calcular" oninput="runSearch(this.value)" />
+        <div class="pill-search">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/></svg>
+          <input id="q-input" type="text" placeholder="D·Search: apps o 12*(4+2)" aria-label="Buscar apps o calcular" oninput="onSearch(this.value)" />
         </div>
-        <div id="search-results" class="card" style="display:none"></div>
+        <div id="q-results" class="widget-stack" style="display:none" role="status" aria-live="polite"></div>
 
-        <!-- D·ASSIST CONCEPT WIDGET -->
-        <div class="card" aria-label="Widget conceptual D·Assist">
-          <div class="row" style="justify-content:space-between">
-            <strong>D·Assist · Chat Temporal</strong>
-            <span class="accent-tag">Concepto (No verificado)</span>
+        <!-- MODULAR WIDGET STACK (D·Assist Concept / D·Pulse) -->
+        <div class="widget-stack" id="w-stack">
+          <div class="row-between">
+            <strong id="w-title">D·Assist · Handoff Manual</strong>
+            <span class="tag-concept" id="w-badge">Concepto (No verificado)</span>
           </div>
-          <p class="muted">Handoff manual seguro a la app oficial de ChatGPT. Cero historial local, cero API paga.</p>
-          <button class="btn btn-primary" aria-label="Abrir ChatGPT oficial en modo temporal">Iniciar Chat Temporal ↗</button>
-        </div>
-
-        <!-- MODULAR WIDGET STACK + D·PULSE -->
-        <div class="card">
-          <div class="row" style="justify-content:space-between">
-            <strong>D·Pulse · Actividad Reciente</strong>
-            <button class="cat-chip" onclick="togglePrivacy()" id="btn-priv">Privacidad: Oculto</button>
+          <p class="muted" id="w-desc">Abre la app oficial de ChatGPT con recordatorio de activar Chat Temporal. Cero transmisión automática y cero API paga.</p>
+          <div class="row-between">
+            <button class="btn btn-primary" id="w-cta" onclick="onWidgetCta()">Abrir app oficial</button>
+            <button class="btn" onclick="cycleWidget()" aria-label="Cambiar widget en la pila">Siguiente</button>
+            <button class="btn" onclick="resizeWidget()" aria-label="Redimensionar widget">Tamaño</button>
           </div>
-          <p class="muted" id="pulse-text">2 notificaciones activas (contenido oculto por defecto).</p>
         </div>
 
-        <!-- FAVORITES DOCK -->
-        <div class="grid-4" aria-label="Aplicaciones favoritas">
-          <button class="app-tile" aria-label="Teléfono"><span class="app-dot">1</span><span>📞</span><span>Teléfono</span></button>
-          <button class="app-tile" aria-label="Mensajes"><span class="app-dot">2</span><span>💬</span><span>Mensajes</span></button>
-          <button class="app-tile" aria-label="Navegador"><span>🌐</span><span>Web</span></button>
-          <button class="app-tile" aria-label="Cámara"><span>📷</span><span>Cámara</span></button>
+        <!-- FAVORITES DOCK (Original Vector SVG Icons) -->
+        <div class="dock-grid" aria-label="Aplicaciones favoritas">
+          <button class="icon-tile" aria-label="Teléfono, 1 notificación" onclick="toast('Abrir Teléfono (sintético)')">
+            <span class="badge-num">1</span>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.65 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.22a2 2 0 0 1 2.11-.45c.84.31 1.72.53 2.62.65A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Teléfono</span>
+          </button>
+          <button class="icon-tile" aria-label="Mensajes, 2 notificaciones" onclick="toast('Abrir Mensajes (sintético)')">
+            <span class="badge-num">2</span>
+            <svg class="ico" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>Mensajes</span>
+          </button>
+          <button class="icon-tile" aria-label="Navegador" onclick="toast('Abrir Navegador (sintético)')">
+            <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Web</span>
+          </button>
+          <button class="icon-tile" aria-label="Cámara" onclick="toast('Abrir Cámara (sintético)')">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>Cámara</span>
+          </button>
         </div>
       </section>
 
-      <!-- PAGE 2: D·CONTROL -->
-      <section class="page" id="page-control" aria-label="D·Control Estado del Dispositivo">
-        <div class="row" style="justify-content:space-between">
+      <!-- SCREEN 2: D·CONTROL (Swipe Left from Home) -->
+      <section class="screen" id="scr-control" aria-label="D·Control Estado">
+        <div class="row-between">
           <h2>D·Control</h2>
-          <span class="accent-tag">Métricas Sintéticas</span>
+          <span class="tag-concept">Datos Sintéticos</span>
         </div>
-        <div class="metric-grid">
-          <div class="metric-box"><div class="muted">Batería</div><div class="metric-val">80%</div><div class="muted">30.5 °C · Normal</div></div>
-          <div class="metric-box"><div class="muted">Memoria</div><div class="metric-val">41 MiB</div><div class="muted">PSS objetivo ≤150</div></div>
-          <div class="metric-box"><div class="muted">Pantalla</div><div class="metric-val">60 Hz</div><div class="muted">Eco / Balanced</div></div>
-          <div class="metric-box"><div class="muted">Almacenamiento</div><div class="metric-val">62%</div><div class="muted">Libre: 24 GB</div></div>
+        <div class="metric-2">
+          <div class="metric-card"><div class="muted">Batería</div><div class="metric-big">80%</div><div class="muted">30.5 °C · Normal</div></div>
+          <div class="metric-card"><div class="muted">Memoria PSS</div><div class="metric-big">49 MiB</div><div class="muted">Objetivo ≤150 MiB</div></div>
+          <div class="metric-card"><div class="muted">Pantalla</div><div class="metric-big">60 Hz</div><div class="muted">Perfil Balanced</div></div>
+          <div class="metric-card"><div class="muted">Almacenamiento</div><div class="metric-big">24 GB</div><div class="muted">Libres (62%)</div></div>
         </div>
-        <div class="card">
+        <div class="widget-stack">
           <strong>D·Vault &amp; D·Update</strong>
-          <p class="muted">Respaldo JSON versionado (v1) + verificación SHA-256 de releases en GitHub (canal Stable/Experimental).</p>
-          <div class="row">
-            <button class="btn">Exportar D·Vault</button>
-            <button class="btn">Buscar actualización</button>
+          <p class="muted">Respaldo JSON v1 con journal duradero y verificación SHA-256 en GitHub Releases (Stable / Experimental).</p>
+          <div class="row-between">
+            <button class="btn" onclick="openSheet('vault')">Abrir D·Vault</button>
+            <button class="btn" onclick="openSheet('update')">Abrir D·Update</button>
           </div>
         </div>
       </section>
 
-      <!-- PAGE 3: D·ORGANIZER (DRAWER) -->
-      <section class="page" id="page-drawer" aria-label="D·Organizer Cajón de Aplicaciones">
-        <div class="row" style="justify-content:space-between">
+      <!-- SCREEN 3: D·ORGANIZER (Swipe Up from Home) -->
+      <section class="screen" id="scr-drawer" aria-label="D·Organizer Cajón">
+        <div class="row-between">
           <h2>D·Organizer</h2>
-          <span class="accent-tag">Precedencia Manual</span>
+          <button class="btn" onclick="reorderCats()">Reordenar</button>
         </div>
-        <div class="row" role="tablist" aria-label="Categorías de aplicaciones">
-          <button class="cat-chip active" onclick="filterCat('all', this)">Todas</button>
-          <button class="cat-chip" onclick="filterCat('comm', this)" style="border-left:4px solid #66FF00">Comunicación</button>
-          <button class="cat-chip" onclick="filterCat('prod', this)" style="border-left:4px solid #38BDF8">Productividad</button>
-          <button class="cat-chip" onclick="filterCat('util', this)" style="border-left:4px solid #FFB84D">Utilidades</button>
+        <div class="chip-row" id="cat-bar" role="tablist" aria-label="Categorías"></div>
+        <div class="dock-grid" id="drawer-apps"></div>
+      </section>
+
+      <!-- SCREEN 4: D·STUDIO -->
+      <section class="screen" id="scr-studio" aria-label="D·Studio Personalización">
+        <h2>D·Studio</h2>
+        <div class="widget-stack">
+          <strong>Preseteo Visual</strong>
+          <div class="chip-row">
+            <button class="btn" onclick="setTheme('orca')">Orca</button>
+            <button class="btn" onclick="setTheme('obsidian')">Obsidian</button>
+            <button class="btn" onclick="setTheme('titanium')">Titanium</button>
+          </div>
         </div>
-        <div class="grid-4" id="drawer-grid"></div>
+        <div class="widget-stack">
+          <strong>Gestos y Permisos</strong>
+          <p class="muted">Derecha → D·Feed · Izquierda → D·Control · Arriba → D·Organizer. Permiso de notificaciones (D·Pulse): revocable.</p>
+          <button class="btn" onclick="toast('Simulación: permiso D·Pulse denegado (core sigue 100% operativo)')">Simular permiso denegado</button>
+        </div>
       </section>
     </div>
 
-    <nav class="bottom-nav" aria-label="Navegación principal de Launcher-D">
-      <button class="nav-btn" onclick="showPage('feed', this)" aria-label="Ir a D·Feed">📰<span>D·Feed</span></button>
-      <button class="nav-btn active" onclick="showPage('home', this)" aria-label="Ir a D·Home">⬢<span>D·Home</span></button>
-      <button class="nav-btn" onclick="showPage('drawer', this)" aria-label="Abrir D·Organizer">▦<span>Drawer</span></button>
-      <button class="nav-btn" onclick="showPage('control', this)" aria-label="Ir a D·Control">⚙<span>D·Control</span></button>
+    <div id="toast-bar" style="position:absolute;bottom:64px;left:12px;right:12px;background:#1A241A;border:1px solid var(--accent);color:var(--text);padding:8px 12px;border-radius:12px;font-size:0.78rem;display:none" role="status"></div>
+
+    <!-- MODALS: ONBOARDING / VAULT / UPDATE -->
+    <div class="modal-sheet" id="sheet-onboarding" role="dialog" aria-label="Onboarding">
+      <h2>Bienvenido a Launcher-D</h2>
+      <p class="muted">Escritorio modular 100% gratuito, offline y sin telemetría. Podés omitir y usar los valores seguros de Orca.</p>
+      <button class="btn btn-primary" onclick="closeSheets()">Omitir y usar Orca</button>
+    </div>
+    <div class="modal-sheet" id="sheet-vault" role="dialog" aria-label="D·Vault Respaldos">
+      <h2>D·Vault (JSON v1)</h2>
+      <p class="muted">Exporta diseño, categorías y temas (excluye secretos, prompts y notificaciones). Aplica con rollback atómico vía journal duradero.</p>
+      <button class="btn btn-primary" onclick="toast('Exportado launcher-d-vault-v1.json (sintético)'); closeSheets()">Exportar respaldo</button>
+      <button class="btn" onclick="toast('Rollback a last_known_good.json verificado'); closeSheets()">Simular rollback</button>
+      <button class="btn" onclick="closeSheets()">Cerrar</button>
+    </div>
+    <div class="modal-sheet" id="sheet-update" role="dialog" aria-label="D·Update">
+      <h2>D·Update (GitHub Releases)</h2>
+      <p class="muted">Canal actual: Stable · Verificación SHA-256 + firma requerida · Sin instalación silenciosa.</p>
+      <button class="btn btn-primary" onclick="toast('Sin actualizaciones pendientes (simulación offline)'); closeSheets()">Comprobar ahora</button>
+      <button class="btn" onclick="closeSheets()">Cerrar</button>
+    </div>
+
+    <nav class="page-dots" aria-label="Navegación accesible">
+      <button class="nav-ctl" onclick="go('feed', this)" aria-label="D·Feed">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/></svg>
+        <span>Feed</span>
+      </button>
+      <button class="nav-ctl active" onclick="go('home', this)" aria-label="D·Home">
+        <svg class="ico" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-ctl" onclick="go('drawer', this)" aria-label="D·Organizer">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>Drawer</span>
+      </button>
+      <button class="nav-ctl" onclick="go('control', this)" aria-label="D·Control">
+        <svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        <span>Control</span>
+      </button>
+      <button class="nav-ctl" onclick="go('studio', this)" aria-label="D·Studio">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Studio</span>
+      </button>
     </nav>
   </main>
 
 <script>
+// Bounded Recursive-Descent Arithmetic Parser (NO eval, NO Function)
+function evaluateBoundedMath(expr) {
+  if (typeof expr !== 'string' || expr.length === 0 || expr.length > 32) return null;
+  if (!/^[0-9+\-*/().\s]+$/.test(expr)) return null;
+  let pos = 0, ops = 0, maxDepth = 0;
+  const s = expr.replace(/\s+/g, '');
+  if (!s.length) return null;
+  function parseExpr(depth) {
+    if (depth > 8) throw new Error('depth');
+    if (depth > maxDepth) maxDepth = depth;
+    let val = parseTerm(depth + 1);
+    while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+      if (++ops > 10) throw new Error('ops');
+      const op = s[pos++];
+      const rhs = parseTerm(depth + 1);
+      val = op === '+' ? val + rhs : val - rhs;
+      if (!Number.isFinite(val) || Math.abs(val) > 1e9) throw new Error('mag');
+    }
+    return val;
+  }
+  function parseTerm(depth) {
+    if (depth > 8) throw new Error('depth');
+    let val = parseFactor(depth + 1);
+    while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+      if (++ops > 10) throw new Error('ops');
+      const op = s[pos++];
+      const rhs = parseFactor(depth + 1);
+      if (op === '/' && rhs === 0) throw new Error('div0');
+      val = op === '*' ? val * rhs : val / rhs;
+      if (!Number.isFinite(val) || Math.abs(val) > 1e9) throw new Error('mag');
+    }
+    return val;
+  }
+  function parseFactor(depth) {
+    if (depth > 8) throw new Error('depth');
+    if (s[pos] === '(') {
+      pos++;
+      const v = parseExpr(depth + 1);
+      if (s[pos] !== ')') throw new Error('paren');
+      pos++;
+      return v;
+    }
+    const start = pos;
+    if (s[pos] === '-') pos++;
+    let dots = 0;
+    while (pos < s.length && ((s[pos] >= '0' && s[pos] <= '9') || s[pos] === '.')) {
+      if (s[pos] === '.') dots++;
+      pos++;
+    }
+    if (dots > 1 || pos === start) throw new Error('num');
+    const n = Number(s.slice(start, pos));
+    if (!Number.isFinite(n) || Math.abs(n) > 1e9) throw new Error('mag');
+    return n;
+  }
+  try {
+    const res = parseExpr(0);
+    return pos === s.length ? Math.round(res * 1e6) / 1e6 : null;
+  } catch { return null; }
+}
+
 const APPS = [
-  { name: "Teléfono", cat: "comm", icon: "📞" },
-  { name: "Mensajes", cat: "comm", icon: "💬" },
-  { name: "Correo", cat: "comm", icon: "✉️" },
-  { name: "Notas", cat: "prod", icon: "📝" },
-  { name: "Calendario", cat: "prod", icon: "📅" },
-  { name: "Calculadora", cat: "util", icon: "🧮" },
-  { name: "Reloj", cat: "util", icon: "⏱️" },
-  { name: "Ajustes", cat: "util", icon: "⚙️" }
+  { name: "Teléfono", cat: "comm" }, { name: "Mensajes", cat: "comm" }, { name: "Correo", cat: "comm" },
+  { name: "Notas", cat: "prod" }, { name: "Calendario", cat: "prod" },
+  { name: "Calculadora", cat: "util" }, { name: "Reloj", cat: "util" }, { name: "Ajustes", cat: "util" }
 ];
-function renderDrawer(cat) {
-  const g = document.getElementById('drawer-grid');
-  g.innerHTML = APPS.filter(a => cat === 'all' || a.cat === cat)
-    .map(a => `<button class="app-tile" aria-label="${a.name}"><span>${a.icon}</span><span>${a.name}</span></button>`).join('');
+let CATS = [
+  { id: "all", label: "Todas", color: "#66FF00" },
+  { id: "comm", label: "Comunicación", color: "#66FF00" },
+  { id: "prod", label: "Productividad", color: "#38BDF8" },
+  { id: "util", label: "Utilidades", color: "#FFB84D" }
+];
+let activeCat = "all";
+
+function renderCats() {
+  const bar = document.getElementById('cat-bar');
+  bar.textContent = '';
+  CATS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (c.id === activeCat ? ' active' : '');
+    b.style.borderLeft = '4px solid ' + c.color;
+    b.textContent = c.label;
+    b.onclick = () => { activeCat = c.id; renderCats(); renderDrawer(); };
+    bar.appendChild(b);
+  });
 }
-renderDrawer('all');
-function filterCat(cat, btn) {
-  document.querySelectorAll('#page-drawer .cat-chip').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active'); renderDrawer(cat);
+function renderDrawer() {
+  const grid = document.getElementById('drawer-apps');
+  grid.textContent = '';
+  APPS.filter(a => activeCat === 'all' || a.cat === activeCat).forEach(a => {
+    const b = document.createElement('button');
+    b.className = 'icon-tile';
+    b.setAttribute('aria-label', a.name);
+    const sp = document.createElement('span');
+    sp.textContent = a.name;
+    b.appendChild(sp);
+    b.onclick = () => toast('Abrir ' + a.name + ' (sintético)');
+    grid.appendChild(b);
+  });
 }
-function showPage(id, btn) {
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + id).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+function reorderCats() {
+  const tail = CATS.slice(1);
+  tail.push(tail.shift());
+  CATS = [CATS[0], ...tail];
+  renderCats(); toast('Categorías reordenadas (precedencia manual)');
+}
+renderCats(); renderDrawer();
+
+function onSearch(raw) {
+  const box = document.getElementById('q-results');
+  box.textContent = '';
+  const q = raw.trim();
+  if (!q) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  const mathVal = evaluateBoundedMath(q);
+  if (mathVal !== null) {
+    const strong = document.createElement('strong');
+    strong.textContent = 'Resultado: ' + mathVal;
+    const sub = document.createElement('span');
+    sub.className = 'muted';
+    sub.textContent = 'Evaluador aritmético acotado (sin eval/Function)';
+    box.append(strong, sub);
+    return;
+  }
+  const hits = APPS.filter(a => a.name.toLowerCase().includes(q.toLowerCase()));
+  if (hits.length) {
+    hits.forEach(h => {
+      const d = document.createElement('div');
+      d.textContent = h.name;
+      box.appendChild(d);
+    });
+  } else {
+    const d = document.createElement('span');
+    d.className = 'muted';
+    d.textContent = 'Sin coincidencias locales. Acción externa explícita: buscar "' + q + '" en Google.';
+    box.appendChild(d);
+  }
+}
+
+const WIDGETS = [
+  { title: 'D·Assist · Handoff Manual', badge: 'Concepto (No verificado)', desc: 'Abre la app oficial de ChatGPT con recordatorio de activar Chat Temporal. Cero transmisión automática y cero API paga.', cta: 'Abrir app oficial' },
+  { title: 'D·Pulse · Privacidad Activa', badge: 'Contenido oculto', desc: '2 notificaciones activas (Teléfono, Mensajes). Contenido oculto por defecto; permiso revocable.', cta: 'Alternar vista previa' }
+];
+let wIdx = 0, pulseShown = false;
+function cycleWidget() {
+  wIdx = (wIdx + 1) % WIDGETS.length;
+  const w = WIDGETS[wIdx];
+  document.getElementById('w-title').textContent = w.title;
+  document.getElementById('w-badge').textContent = w.badge;
+  document.getElementById('w-desc').textContent = w.desc;
+  document.getElementById('w-cta').textContent = w.cta;
+}
+function onWidgetCta() {
+  if (wIdx === 0) toast('Handoff manual a ChatGPT oficial (sin envío automático)');
+  else {
+    pulseShown = !pulseShown;
+    document.getElementById('w-desc').textContent = pulseShown
+      ? 'Mensajes (sintético): "Reunión a las 17:00" · Teléfono: 1 llamada perdida.'
+      : '2 notificaciones activas (Teléfono, Mensajes). Contenido oculto por defecto; permiso revocable.';
+  }
+}
+function resizeWidget() { document.getElementById('w-stack').classList.toggle('tall'); }
+
+function setFeedState(st, btn) {
+  document.querySelectorAll('#scr-feed .chip').forEach(c => c.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const fb = document.getElementById('feed-body');
+  fb.textContent = '';
+  const map = {
+    ok: ['TECNOLOGÍA · SINTÉTICO', 'Android 15 refuerza controles de privacidad en notificaciones sensibles.'],
+    offline: ['SIN CONEXIÓN', 'Modo offline activo. El núcleo del launcher funciona 100% sin red.'],
+    empty: ['SIN ELEMENTOS', 'No hay fuentes RSS configuradas todavía.'],
+    error: ['ERROR DE FUENTE', 'No se pudo actualizar el feed RSS. Reintentar manualmente.']
+  };
+  const s1 = document.createElement('span'); s1.className = 'muted'; s1.textContent = map[st][0];
+  const s2 = document.createElement('strong'); s2.textContent = map[st][1];
+  fb.append(s1, s2);
+}
+setFeedState('ok');
+
+function go(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('scr-' + id).classList.add('active');
+  document.querySelectorAll('.nav-ctl').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
 }
 function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
-  ['orca','obsidian','titanium'].forEach(k => document.getElementById('t-'+k).classList.toggle('active', k===t));
+  ['orca','obsidian','titanium'].forEach(k => document.getElementById('th-'+k).classList.toggle('active', k===t));
 }
 let g35 = false;
-function toggleViewport() {
-  g35 = !g35;
-  document.getElementById('phone').classList.toggle('vp-g35', g35);
-  document.getElementById('btn-vp').textContent = g35 ? 'Viewport: 412×915 (G35)' : 'Viewport: 360×800 (G20)';
+function toggleVp() { g35 = !g35; document.getElementById('viewport').classList.toggle('vp-g35', g35); document.getElementById('btn-vp').textContent = g35 ? '412×915 (G35)' : '360×800 (G20)'; }
+let f200 = false;
+function toggleFont200() { f200 = !f200; document.documentElement.style.fontSize = f200 ? '200%' : '100%'; document.getElementById('btn-f200').textContent = f200 ? 'Texto 200%' : 'Texto 100%'; }
+let redm = false;
+function toggleMotion() { redm = !redm; document.documentElement.setAttribute('data-reduced-motion', redm ? 'true' : 'false'); document.getElementById('btn-redm').textContent = redm ? 'Motion: Eco (0ms)' : 'Motion: Balanced'; }
+function openSheet(id) { closeSheets(); document.getElementById('sheet-' + id).classList.add('open'); }
+function closeSheets() { document.querySelectorAll('.modal-sheet').forEach(m => m.classList.remove('open')); }
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast-bar');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2400);
 }
-let red = false;
-function toggleMotion() {
-  red = !red;
-  document.documentElement.setAttribute('data-reduced-motion', red ? 'true' : 'false');
-  document.getElementById('btn-motion').textContent = red ? 'Motion: Eco (Reducido)' : 'Motion: Balanced';
-}
-let big = false;
-function toggleFont() {
-  big = !big;
-  document.getElementById('phone').classList.toggle('font-200', big);
-  document.getElementById('btn-font').textContent = big ? 'Texto: Grande' : 'Texto: 100%';
-}
-let priv = true;
-function togglePrivacy() {
-  priv = !priv;
-  document.getElementById('btn-priv').textContent = priv ? 'Privacidad: Oculto' : 'Privacidad: Vista previa';
-  document.getElementById('pulse-text').textContent = priv
-    ? '2 notificaciones activas (contenido oculto por defecto).'
-    : 'Mensajes (ejemplo sintético): "Reunión a las 17:00" · Teléfono: 1 llamada.';
-}
-function runSearch(q) {
-  const box = document.getElementById('search-results');
-  const s = q.trim();
-  if (!s) { box.style.display = 'none'; return; }
-  box.style.display = 'flex';
-  if (/^[0-9+\-*/().\s]+$/.test(s)) {
-    try {
-      const val = Function('"use strict"; return (' + s + ')')();
-      if (Number.isFinite(val)) { box.innerHTML = `<strong>Resultado: ${val}</strong><span class="muted">Evaluador aritmético local acotado</span>`; return; }
-    } catch {}
+
+// Real Touch/Pointer Swipe Gestures on Desktop
+let sx = 0, sy = 0;
+const zone = document.getElementById('swipe-zone');
+zone.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; });
+zone.addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+    if (dx > 0) go('feed'); else go('control');
+  } else if (dy < -60 && Math.abs(dy) > Math.abs(dx)) {
+    go('drawer');
   }
-  const hits = APPS.filter(a => a.name.toLowerCase().includes(s.toLowerCase()));
-  box.innerHTML = hits.length
-    ? hits.map(h => `<div>${h.icon} ${h.name}</div>`).join('')
-    : `<span class="muted">Sin resultados locales. Acción externa explícita: Buscar "${s.replace(/</g,'&lt;')}" en Google ↗</span>`;
-}
+});
 </script>
 </body>
 </html>
