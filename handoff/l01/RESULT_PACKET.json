@@ -1,0 +1,54 @@
+{
+  "lot": "L01",
+  "branch": "architecture/l01-foundation",
+  "base_sha": "c13651db2b42970938d25dcbee40db8aacc7b377",
+  "head_sha": "fbbcaca6998dad54a11b14fa246f53c5494f8bef",
+  "executor": "Antigravity",
+  "model": "Gemini 4 Neon (Low)",
+  "tasks": {
+    "A01": "PASS",
+    "A02": "PASS",
+    "A03": "PASS",
+    "A04": "PASS",
+    "A05": "PASS",
+    "A06": "PASS",
+    "A07": "PASS",
+    "A08": "PASS"
+  },
+  "gates": {
+    "pr1_merge_wrapper_provenance": "BLOCKED",
+    "l01_official_wrapper_8_11_1": "PASS",
+    "g20_compose_r8_pss_120s_mib": 41.49,
+    "g20_views_r8_pss_120s_mib": 36.28,
+    "g20_compose_r8_cold_median_ms": 344,
+    "g20_views_r8_cold_median_ms": 348,
+    "g20_compose_r8_ontime_pct": 97.72,
+    "g20_memory_gate_le_150_mib": "PASS",
+    "g20_launch_gate_le_800_ms": "PASS",
+    "g20_frame_gate_ge_95_pct": "PASS"
+  },
+  "evidence_paths": [
+    "docs/adr/ADR-0001-foundation-and-ui-stack.md",
+    "docs/adr/ADR-0002-persistence-and-backup-schema.md",
+    "docs/adr/ADR-0003-widget-host-and-lifecycle.md",
+    "specs/001-architecture/spec.md",
+    "specs/001-architecture/plan.md",
+    "specs/001-architecture/tasks.md",
+    "specs/001-architecture/checklist.md",
+    "specs/001-architecture/architecture.md",
+    "specs/001-architecture/requirements-traceability.md",
+    "specs/001-architecture/benchmark-protocol.md",
+    "specs/001-architecture/benchmark-results.md",
+    "specs/001-architecture/security-privacy.md",
+    "specs/001-architecture/research.md",
+    "specs/001-architecture/evidence/a04-moto-g20-benchmark.txt"
+  ],
+  "blockers": [
+    "PR #1 merge withheld per Judge rule: spikes/l00-r1-compose/gradle/wrapper/gradle-wrapper.jar SHA-256 (381dff8a...) does not match official Gradle 8.11.1 wrapper JAR (2db75c40...). Awaiting Judge disposition on PR #1.",
+    "ChatGPT Judge final verdict required on PR #2 before starting L02 (branding/design system)."
+  ],
+  "recommendations": [
+    "Approve ADR-0001: Independent Kotlin + Lean Jetpack Compose (without Material3 on home surface, off-UI-thread LauncherApps, standard AppWidgetHost), backed by 41.49 MiB PSS @ 120s, 344 ms median cold launch, and 97.72% on-time frames (439 frames) on physical Moto G20.",
+    "Approve ADR-0002 (DataStore + Room + versioned JSON D-Vault) and ADR-0003 (AppWidgetHost lifecycle)."
+  ]
+}
