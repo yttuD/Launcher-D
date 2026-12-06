@@ -1,0 +1,53 @@
+{
+  "lot": "L02",
+  "branch": "design/l02-brand-system",
+  "base_sha": "b00675340aa69d852626c906d9a1198122fb62be",
+  "head_sha": "82cd722d9f4785359708a9629ad2702c3d223231",
+  "executor": "Antigravity",
+  "model": "Gemini 4 Neon (Low)",
+  "tasks": {
+    "B01": "PASS",
+    "B02": "PASS",
+    "B03": "PASS",
+    "B04": "PASS",
+    "B05": "PASS",
+    "B06": "PASS",
+    "B07": "PASS"
+  },
+  "gates": {
+    "pr2_merged_to_main": "PASS",
+    "orca_brand_and_tokens_zero_cost": "PASS",
+    "offline_prototype_zero_cdn": "PASS",
+    "g20_5x_pss_30s_median_mib": 45.84,
+    "g20_5x_pss_120s_median_mib": 49.85,
+    "g20_idle_cpu_pct": 0,
+    "interactive_ui_widget_role_subtests": "NOT_RUN"
+  },
+  "evidence_paths": [
+    "design/launcher-d/brand/orca-mark.svg",
+    "design/launcher-d/brand/orca-adaptive-icon.svg",
+    "design/launcher-d/brand/orca-wordmark-dark.svg",
+    "design/launcher-d/brand/orca-wordmark-light.svg",
+    "design/launcher-d/tokens/tokens.json",
+    "design/launcher-d/prototype/index.html",
+    "specs/002-design/spec.md",
+    "specs/002-design/plan.md",
+    "specs/002-design/tasks.md",
+    "specs/002-design/branding.md",
+    "specs/002-design/design-system.md",
+    "specs/002-design/ux-flows.md",
+    "specs/002-design/accessibility.md",
+    "specs/002-design/visual-qa.md",
+    "specs/002-design/asset-licenses.md",
+    "specs/002-design/technical-addendum.md",
+    "specs/002-design/evidence/b06-moto-g20-5x-pss.txt"
+  ],
+  "blockers": [
+    "Owner review and approval of Orca brand direction (Direction A) vs Monolith / Pulse Grid required before L03",
+    "ChatGPT Judge final verdict required on PR #3 before starting L03"
+  ],
+  "recommendations": [
+    "Approve Direction A (Orca) as Launcher-D default brand identity with Obsidian and Titanium presets",
+    "Approve L02 pre-L03 technical addendum (5-sample Moto G20 PSS median 45.84 MiB @ 30s and 49.85 MiB @ 120s, durable Room/DataStore import journal, widget ID reconciliation) and authorize L03 core implementation"
+  ]
+}
