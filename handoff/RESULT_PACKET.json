@@ -2,7 +2,7 @@
   "lot": "L00-R1",
   "branch": "discovery/l00-base-evaluation",
   "base_sha": "909b087e54e8f3343bd09f93ddb5570bfb9c4c8f",
-  "head_sha": "c99f169ba9e5dbf9279535512408dd5f6ccd0c2a",
+  "head_sha": "a80bce61dd8960f43a589fb43b54ca48253fe988",
   "executor": "Antigravity",
   "model": "Gemini 4 Neon (Low)",
   "tasks": {
@@ -10,7 +10,7 @@
     "T01": "PASS",
     "T02": "PASS",
     "T03": "PASS",
-    "T04": "NOT_RUN",
+    "T04": "PASS",
     "T05": "PASS",
     "T06": "PASS",
     "T07": "PASS",
@@ -21,8 +21,8 @@
   "test_statuses": {
     "upstream_repeat_build_olauncher": "PASS",
     "disposable_spike_compose_builds": "PASS",
+    "moto_g20_physical_t04": "PASS",
     "android_35_emulator_smoke_t05": "PASS",
-    "moto_g20_physical_t04": "NOT_RUN",
     "git_traceability_and_sanitization": "PASS"
   },
   "evidence_paths": [
@@ -38,20 +38,20 @@
     "evidence/t00-environment.txt",
     "evidence/t03-builds.txt",
     "evidence/t03-repeat-and-spike-builds.txt",
+    "evidence/t04-moto-g20-benchmark.txt",
     "evidence/t05-emulator-smoke.txt",
     "spikes/l00-r1-compose/README.md"
   ],
   "blockers": [
-    "Moto G20 wireless ADB connection failed (awaiting owner pairing code + current IP:port and explicit debug install/HOME consent for T04)",
     "ChatGPT Judge final verdict required on PR #1 before L01"
   ],
   "recommendations": [
-    "Provisional Primary: Independent Kotlin + Jetpack Compose foundation (proven buildable at 1.52 MB minified release APK and API 35 runtime-compatible via spikes/l00-r1-compose/)",
-    "Contingency: Compare minimal Views or hybrid shell if Moto G20 T04 reveals Compose frame-timing regressions",
+    "Primary: Independent Kotlin + Jetpack Compose foundation (minSdk 29, compileSdk 35; proven 1.52 MB minified release APK, 717 ms median cold launch on physical Moto G20 API 30, and API 35 emulator compatible)",
+    "Explicit L01/L03 action: Profile and bound Compose memory PSS on Moto G20 (spike measured 258.3 MB PSS vs 76.9 MB Olauncher; draft idle target <= 150 MB), keeping Views/hybrid contingency open",
     "Do not incorporate Lawnfeed; treat ChatGPT Temporary Chat URL and Google News/RSS as candidates subject to verification and owner acceptance"
   ],
   "next_proposed_actions": [
-    "Connect Moto G20 via authorized wireless ADB to execute T04 physical baseline and spike comparison",
-    "Submit updated PR #1 to ChatGPT Judge for L00-R1 audit"
+    "Submit updated PR #1 to ChatGPT Judge for L00-R1 final verdict",
+    "Upon APPROVED verdict, proceed to L01 architecture, formal ADRs and numeric benchmark thresholds"
   ]
 }
