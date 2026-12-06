@@ -1,0 +1,5 @@
+# D16 — Official brand selection (APPROVED by Product Owner)
+Date: 2026-12-06. Owner explicitly approved Orca as the official identity of Launcher-D.
+Selected direction: Orca, graphite and controlled electric lime, original D-Portal monogram. Reference: PR #3 evidence ad8b6802c7e4828a8837aec4aa6bd4e5f0067d83; design/launcher-d/brand-comparison.html and brand/orca-mark.svg.
+Palette: #0A0F0A background, #1A1F1A surface, #66FF00 primary, #22CC44 secondary, #E6FFE6 text. Semantic tokens remain subject to contrast/implementation verification. Obsidian and Titanium remain optional themes under D05; Monolith and Pulse Grid are archived concept alternatives, not new required themes.
+Owner approval is for brand direction, not proof of visual QA, native implementation, or release readiness. L02-R2 remains mandatory per coordination/JUDGE_L02_R1_20261206.md. No additional cost, no scope expansion, no L03 before judge acceptance.
