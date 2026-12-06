@@ -15,8 +15,13 @@ Status: discovery; no implementation or base selection approved.
 - App drawer must support user-managed categories/folders, each with a distinct customizable icon and color, to quickly distinguish groups.
 - Automatic categorization, manual ordering, drag-and-drop and accessible labels are proposed acceptance details, pending specification; no reliance on color alone.
 
-## D03 — Navigation and access (OPEN)
-Decide the primary app access interaction: conventional drawer, search-first, or hybrid with categorized drawer, global search and configurable gestures.
+## D03 — Navigation and access (APPROVED by Product Owner)
+- Hybrid customizable navigation: visible discoverable controls, configurable gestures, quick actions and instant app search.
+- Gesture bindings must be individually reassignable and disableable; preserve standard Android navigation and accessibility. Default mappings are provisional, subject to platform feasibility and conflicts with desktop paging.
+- Notification shade and screen locking must respect Android restrictions and explicit permission consent; no mandatory accessibility service or device admin for core features.
+
+## D04 — Widget strategy (OPEN)
+Choose native Android widgets, proprietary local lightweight modules, or a hybrid that supports both with performance safeguards. Exact built-in modules and data access remain pending.
 
 ## Guardrails
 No root, no destructive device changes, no automated claiming of test success. Keep a working fallback launcher; never disable the stock launcher. All changes and evidence tracked by commit. No build or performance result claimed at this stage.
