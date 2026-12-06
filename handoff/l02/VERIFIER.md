@@ -1,12 +1,12 @@
-# Handoff — VERIFIER (L02-R2 Final Visual Closure of Orca)
+# Handoff — VERIFIER (L02-R3 Real Browser QA & Zero-Clipping Closure)
 
-- **Lot:** L02-R2 — Final Visual Closure of Official Orca Identity (D16)
-- **Evidence Commit SHA Verified:** `2dee4b205de992ce4c0e343a9b6d0e55e784f82b`
+- **Lot:** L02-R3 — Visual Verification Micro-Lot
+- **Evidence Commit SHA Verified:** `7768afb9e9f7dfe40574f8963d944905cbbd0146`
 - **Execution Mode:** Same-agent separated Verifier stage (distinct from independent ChatGPT Judge final audit)
 - **Date:** 2026-12-06
 
-## Mechanical Verification & Image Inspection
-1. **Commit Existence & Ancestry:** `git cat-file -e 2dee4b205de992ce4c0e343a9b6d0e55e784f82b` (`EXIT=0`) and `git merge-base --is-ancestor origin/main 2dee4b205de992ce4c0e343a9b6d0e55e784f82b` (`EXIT=0`) -> `PASS`.
-2. **Executable QA Re-check:** `specs/002-design/evidence/r2-automated-qa.json` confirms 16/16 `PASS` (`reject_whitespace_separated_numbers_1_2: PASS`, zero `eval`/`Function`/`innerHTML`) -> `PASS`.
-3. **Screenshot Inspection:** Inspected `home-360x800-100.png`, `home-412x915-100.png`, `home-360x800-200.png`, `drawer-360x800.png`; verified zero outer debug toolbar and accurate G20/G35 simulation labels, documenting OS DPI caveat honestly in `visual-qa.md` -> `PASS`.
-4. **Blob & JSON Integrity:** All evidence blobs verified at `2dee4b205de992ce4c0e343a9b6d0e55e784f82b`; `RESULT_PACKET.json` parsed via `ConvertFrom-Json`; `ZERO_LEAKS=OK`; PR #3 kept open (no merge, no L03) -> `PASS`.
+## Mechanical Verification & Visual Inspection
+1. **Commit Existence & Ancestry:** `git cat-file -e 7768afb9e9f7dfe40574f8963d944905cbbd0146` (`EXIT=0`) and `git merge-base --is-ancestor origin/main 7768afb9e9f7dfe40574f8963d944905cbbd0146` (`EXIT=0`) -> `PASS`.
+2. **Real Browser QA Evidence:** `specs/002-design/evidence/r3-browser-qa.json` confirms 13/13 `PASS` (`home_360x800_100_no_clip`, `home_360x800_200_font_scale_and_no_horiz_overflow`, `home_412x915_100_no_clip`, `home_412x915_200_no_horiz_overflow`, `widget_edit_resize_360x800`, `runtime_touch_gestures_spatial_paging`, `runtime_keyboard_focus_and_reduced_motion`) -> `PASS`.
+3. **Visual Inspection:** Inspected `home-360x800-100.png`, `home-412x915-100.png`, `home-360x800-200.png`, and `widget-edit-360x800.png` at full resolution — confirmed zero horizontal clipping, all 4 favorites (`Teléfono`, `Mensajes`, `Web`, `Cámara`) and all 5 nav controls (`Feed`, `Home`, `Drawer`, `Control`, `Studio`) completely visible -> `PASS`.
+4. **Scope & Sanitization:** PR #3 kept open (no merge, no L03-A), zero secrets/IPs/APKs, `$0` cost -> `PASS`.

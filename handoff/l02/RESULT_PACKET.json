@@ -1,24 +1,22 @@
 ﻿{
-    "lot":  "L02-R2",
+    "lot":  "L02-R3",
     "branch":  "design/l02-brand-system",
-    "head_sha":  "2dee4b205de992ce4c0e343a9b6d0e55e784f82b",
+    "head_sha":  "7768afb9e9f7dfe40574f8963d944905cbbd0146",
     "executor":  "Antigravity",
     "model":  "Gemini 4 Neon (Low)",
     "subtests":  {
-                     "R2_01_orca_adaptive_layers_masks_clearspace":  "PASS",
-                     "R2_02_compact_home_svg_categories_embed_mode":  "PASS",
-                     "R2_03_spatial_gestures_and_tokenizer_parser_16_of_16":  "PASS",
-                     "R2_04_phone_only_screenshots_and_contact_sheet":  "PASS",
+                     "V01_cdp_exact_viewports_zero_clipping_11_pngs":  "PASS",
+                     "V02_real_browser_qa_13_of_13":  "PASS",
+                     "parser_and_static_safety_16_of_16":  "PASS",
+                     "V03_branding_d16_status_and_contact_sheet":  "PASS",
                      "native_android_gates_relocated_to_l03_a":  "NOT_RUN"
                  },
     "evidence_paths":  [
-                           "design/launcher-d/brand/orca-adaptive-fg.svg",
-                           "design/launcher-d/brand/orca-adaptive-bg.svg",
-                           "design/launcher-d/brand/orca-monochrome.svg",
-                           "design/launcher-d/brand/orca-masks-and-clearspace.svg",
-                           "design/launcher-d/prototype/index.html",
-                           "design/launcher-d/prototype/bounded-math.js",
-                           "design/launcher-d/qa/run-qa.mjs",
+                           "design/launcher-d/qa/run-browser-qa.mjs",
+                           "specs/002-design/evidence/r3-browser-qa.json",
+                           "specs/002-design/evidence/r2-automated-qa.json",
+                           "specs/002-design/branding.md",
+                           "specs/002-design/visual-qa.md",
                            "design/launcher-d/screenshots/contact-sheet.html",
                            "design/launcher-d/screenshots/home-360x800-100.png",
                            "design/launcher-d/screenshots/home-360x800-200.png",
@@ -27,15 +25,13 @@
                            "design/launcher-d/screenshots/drawer-360x800.png",
                            "design/launcher-d/screenshots/control-360x800.png",
                            "design/launcher-d/screenshots/studio-360x800.png",
+                           "design/launcher-d/screenshots/widget-edit-360x800.png",
                            "design/launcher-d/screenshots/onboarding-360x800.png",
                            "design/launcher-d/screenshots/vault-360x800.png",
-                           "design/launcher-d/screenshots/feed-error-360x800.png",
-                           "specs/002-design/evidence/r2-automated-qa.json",
-                           "specs/002-design/visual-qa.md",
-                           "specs/002-design/asset-licenses.md"
+                           "design/launcher-d/screenshots/feed-error-360x800.png"
                        ],
     "blockers":  [
                      "ChatGPT Judge final verdict on PR #3 required before merging L02 or authorizing L03-A"
                  ],
-    "base_sha":  "64dd4728df183bcf1fe4bb24ea04e7459ad6f4aa"
+    "base_sha":  "b887381332289f85e0326718294c2939d41337e4"
 }

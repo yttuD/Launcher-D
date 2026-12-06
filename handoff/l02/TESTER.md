@@ -1,7 +1,7 @@
-# Handoff — TESTER (L02-R2 Final Visual Closure of Orca)
+# Handoff — TESTER (L02-R3 Real Browser QA & Zero-Clipping Closure)
 
-- **Lot:** L02-R2 — Final Visual Closure of Official Orca Identity (D16)
-- **Evidence Commit SHA Tested:** `2dee4b205de992ce4c0e343a9b6d0e55e784f82b`
+- **Lot:** L02-R3 — Visual Verification Micro-Lot
+- **Evidence Commit SHA Tested:** `7768afb9e9f7dfe40574f8963d944905cbbd0146`
 - **Execution Mode:** Same-agent separated Tester stage (distinct from independent ChatGPT Judge review)
 - **Date:** 2026-12-06
 
@@ -9,9 +9,8 @@
 
 | Subtest | Status | Evidence |
 |---|---|---|
-| R2-01: Orca separate adaptive FG/BG/monochrome + masks/clear-space/min-size SVGs | `PASS` | `design/launcher-d/brand/orca-*.svg` |
-| R2-02: Compact Home, distinct SVG category icons, phone-only `?embed=1` capture | `PASS` | `design/launcher-d/prototype/index.html` |
-| R2-03: Spatial `Feed <-> Home <-> Control` gestures + tokenizer parser (`"1 2"` rejected) | `PASS` | `bounded-math.js`, `r2-automated-qa.json` (16/16 `PASS`) |
-| R2-04: 10 phone-only PNG screenshots + `contact-sheet.html` inspected | `PASS` | `design/launcher-d/screenshots/*.png`, `visual-qa.md` |
-| Native Android G20/API35 widget/HOME/SBOM/benchmark gates | `DEFERRED_L03_A` | Relocated to L03-A per `JUDGE_L02_R1_20261206.md` |
-| Sanitization & zero cost ($0) | `PASS` | `ZERO_LEAKS=OK` |
+| V01: CDP exact `360×800` & `412×915` (100% & 200%) zero clipping + 11 PNGs incl. `widget-edit-360x800.png` | `PASS` | `r3-browser-qa.json`, `design/launcher-d/screenshots/*.png` |
+| V02: Real CDP browser QA (DOM rects, 200% font ratio, touch gestures, keyboard focus, reduced motion) | `PASS` (13/13) | `specs/002-design/evidence/r3-browser-qa.json` |
+| Parser & static safety suite (separate) | `PASS` (16/16) | `specs/002-design/evidence/r2-automated-qa.json` |
+| V03: `branding.md` updated to `APPROVED (D16)` + `contact-sheet.html` updated | `PASS` | `specs/002-design/branding.md`, `contact-sheet.html` |
+| Native Android gates (HOME/widget/SBOM/stock/CPU) | `NOT_RUN` (Deferred L03-A) | Relocated to L03-A per `JUDGE_L02_R2_20261206.md` |
