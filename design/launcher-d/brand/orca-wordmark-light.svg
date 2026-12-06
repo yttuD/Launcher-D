@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 72" width="360" height="72" role="img" aria-label="Launcher-D Wordmark Light">
+  <rect width="360" height="72" rx="12" fill="#F4F7F4" stroke="#D5E0D5"/>
+  <rect x="16" y="14" width="44" height="44" rx="11" fill="#0A0F0A"/>
+  <path d="M29 24 H39 C46 24 50 29 50 36 C50 43 46 48 39 48 H29 V24 Z M34 29 V43 H38.5 C43 43 45 40 45 36 C45 32 43 29 38.5 29 H34 Z" fill="#66FF00"/>
+  <text x="74" y="44" fill="#0A0F0A" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700" letter-spacing="2">LAUNCHER</text>
+  <circle cx="222" cy="36" r="3.5" fill="#168A30"/>
+  <text x="234" y="44" fill="#168A30" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="800" letter-spacing="1">D</text>
+</svg>

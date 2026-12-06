@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Launcher-D Orca Brandmark">
+  <defs>
+    <linearGradient id="orcaBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141A14"/>
+      <stop offset="100%" stop-color="#0A0F0A"/>
+    </linearGradient>
+    <linearGradient id="orcaNeon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#66FF00"/>
+      <stop offset="100%" stop-color="#22CC44"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#orcaBg)" stroke="#243024" stroke-width="2"/>
+  <!-- Precision D-Portal Monogram -->
+  <path d="M40 30 H66 C87 30 98 44 98 64 C98 84 87 98 66 98 H40 V30 Z M54 44 V84 H65 C77 84 84 76 84 64 C84 52 77 44 65 44 H54 Z" fill="url(#orcaNeon)"/>
+  <!-- Focal Dot (D·Module Node) -->
+  <circle cx="47" cy="64" r="5" fill="#E6FFE6"/>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Launcher-D Monolith Brandmark">
+  <rect x="4" y="4" width="120" height="120" rx="12" fill="#080808" stroke="#2A2A2A" stroke-width="2"/>
+  <path d="M36 28 H72 L92 48 V80 L72 100 H36 V28 Z M50 42 V86 H66 L78 74 V54 L66 42 H50 Z" fill="#F4F4F5"/>
+  <rect x="36" y="92" width="14" height="8" fill="#10B981"/>
+</svg>

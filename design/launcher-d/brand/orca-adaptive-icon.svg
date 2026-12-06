@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="Launcher-D Adaptive Icon">
+  <!-- Background Layer (108x108dp) -->
+  <rect width="108" height="108" fill="#0A0F0A"/>
+  <circle cx="54" cy="54" r="33" fill="#141A14" stroke="#22CC44" stroke-opacity="0.28" stroke-width="1"/>
+  <!-- Foreground Safe Zone (66x66dp centered) -->
+  <path d="M39 33 H56 C69 33 76 42 76 54 C76 66 69 75 56 75 H39 V33 Z M48 42 V66 H55 C63 66 67 61 67 54 C67 47 63 42 55 42 H48 Z" fill="#66FF00"/>
+  <circle cx="43.5" cy="54" r="3" fill="#E6FFE6"/>
+</svg>

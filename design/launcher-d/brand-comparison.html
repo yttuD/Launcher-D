@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Launcher-D — Comparativa Visual de 3 Direcciones de Marca (L02-R1)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #070908; color: #E8EFE8; font-family: system-ui, -apple-system, Roboto, sans-serif; padding: 24px; }
+  header { max-width: 1200px; margin: 0 auto 24px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: 1.5rem; letter-spacing: 0.5px; }
+  .sub { color: #94A394; font-size: 0.9rem; }
+  .grid { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+  .brand-col { background: #111512; border: 1px solid #242E24; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+  .brand-col.rec { border-color: #66FF00; }
+  .tag { font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; width: fit-content; }
+  .brand-head { display: flex; align-items: center; gap: 12px; }
+  .mini-screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mini { border-radius: 14px; padding: 10px 8px; min-height: 185px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.68rem; border: 1px solid rgba(255,255,255,0.1); }
+  .mini-clock { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.5px; }
+  .mini-pill { padding: 4px 6px; border-radius: 8px; font-weight: 600; font-size: 0.62rem; }
+  .mini-dots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .mini-dot { height: 18px; border-radius: 5px; }
+  .specs { font-size: 0.78rem; color: #B4C2B4; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Launcher-D · Comparativa de Identidad Visual (L02-R1)</h1>
+      <p class="sub">Tres direcciones originales comparables en Home, Organizer y Control · Coste $0 · Pendiente de selección del propietario</p>
+    </div>
+  </header>
+
+  <section class="grid">
+    <!-- DIRECTION A: ORCA -->
+    <article class="brand-col rec">
+      <span class="tag" style="background:rgba(102,255,0,0.14);color:#66FF00">DIRECCIÓN A · RECOMENDADA</span>
+      <div class="brand-head">
+        <img src="brand/orca-mark.svg" alt="Orca Mark" width="52" height="52" />
+        <div>
+          <h2>Orca</h2>
+          <p class="sub">Grafito de precisión + señal neón controlada</p>
+        </div>
+      </div>
+      <div class="mini-screens">
+        <div class="mini" style="background:linear-gradient(180deg,#101810,#0A0F0A);color:#E6FFE6">
+          <div><div class="mini-clock">16:40</div><div style="color:#9EB89E">Dom 6 Dic</div></div>
+          <div class="mini-pill" style="background:#1A1F1A;color:#66FF00;border:1px solid #2C382C">D·Assist ↗</div>
+          <div class="mini-dots">
+            <div class="mini-dot" style="background:#1A1F1A;border:1px solid #66FF00"></div>
+            <div class="mini-dot" style="background:#1A1F1A"></div>
+            <div class="mini-dot" style="background:#1A1F1A"></div>
+            <div class="mini-dot" style="background:#1A1F1A"></div>
+          </div>
+          <div style="color:#66FF00;text-align:center">Home</div>
+        </div>
+        <div class="mini" style="background:#0A0F0A;color:#E6FFE6">
+          <div style="color:#66FF00;font-weight:700">D·Organizer</div>
+          <div class="mini-pill" style="background:#1A1F1A;border-left:3px solid #66FF00">Comunicación</div>
+          <div class="mini-pill" style="background:#1A1F1A;border-left:3px solid #38BDF8">Productividad</div>
+          <div class="mini-pill" style="background:#1A1F1A;border-left:3px solid #FFB84D">Utilidades</div>
+          <div style="color:#9EB89E;text-align:center">Drawer</div>
+        </div>
+        <div class="mini" style="background:#0A0F0A;color:#E6FFE6">
+          <div style="color:#66FF00;font-weight:700">D·Control</div>
+          <div class="mini-pill" style="background:#1A1F1A">Bat: <strong style="color:#66FF00">80%</strong></div>
+          <div class="mini-pill" style="background:#1A1F1A">PSS: <strong style="color:#66FF00">49 MiB</strong></div>
+          <div class="mini-pill" style="background:#1A1F1A">60 Hz · Eco</div>
+          <div style="color:#9EB89E;text-align:center">Control</div>
+        </div>
+      </div>
+      <p class="specs"><strong>Por qué Orca:</strong> Máximo contraste AAA (18.25:1), identidad propia inspirada en Orcastrator sin saturación gamer, excelente legibilidad sobre fondos oscuros y mínimo coste de render en Lean Compose.</p>
+    </article>
+
+    <!-- DIRECTION B: MONOLITH -->
+    <article class="brand-col">
+      <span class="tag" style="background:#1E2022;color:#E4E4E7">DIRECCIÓN B · ALTERNATIVA</span>
+      <div class="brand-head">
+        <img src="brand/monolith-mark.svg" alt="Monolith Mark" width="52" height="52" />
+        <div>
+          <h2>Monolith</h2>
+          <p class="sub">Minimalismo arquitectónico monocromático</p>
+        </div>
+      </div>
+      <div class="mini-screens">
+        <div class="mini" style="background:#080808;color:#F4F4F5;border-radius:8px">
+          <div><div class="mini-clock" style="font-family:monospace">16:40</div><div style="color:#A1A1AA">06.12.2026</div></div>
+          <div class="mini-pill" style="background:#141416;color:#F4F4F5;border:1px solid #3F3F46;border-radius:4px">D·ASSIST</div>
+          <div class="mini-dots">
+            <div class="mini-dot" style="background:#18181B;border-radius:3px"></div>
+            <div class="mini-dot" style="background:#18181B;border-radius:3px"></div>
+            <div class="mini-dot" style="background:#18181B;border-radius:3px"></div>
+            <div class="mini-dot" style="background:#10B981;border-radius:3px"></div>
+          </div>
+          <div style="color:#A1A1AA;text-align:center">Home</div>
+        </div>
+        <div class="mini" style="background:#080808;color:#F4F4F5;border-radius:8px">
+          <div style="font-family:monospace;font-weight:700">ORGANIZER</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">01 / COMM</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">02 / PROD</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">03 / UTIL</div>
+          <div style="color:#A1A1AA;text-align:center">Drawer</div>
+        </div>
+        <div class="mini" style="background:#080808;color:#F4F4F5;border-radius:8px">
+          <div style="font-family:monospace;font-weight:700">CONTROL</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">BAT 80%</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">PSS 49M</div>
+          <div class="mini-pill" style="background:#141416;border-radius:4px">60HZ</div>
+          <div style="color:#A1A1AA;text-align:center">Control</div>
+        </div>
+      </div>
+      <p class="specs"><strong>Trade-off:</strong> Ultra sobrio y atemporal, pero menos expresivo para diferenciación por color/icono en D·Organizer y personalización tipo Smart Launcher Pro.</p>
+    </article>
+
+    <!-- DIRECTION C: PULSE GRID -->
+    <article class="brand-col">
+      <span class="tag" style="background:rgba(56,189,248,0.14);color:#7DD3FC">DIRECCIÓN C · ALTERNATIVA</span>
+      <div class="brand-head">
+        <img src="brand/pulsegrid-mark.svg" alt="Pulse Grid Mark" width="52" height="52" />
+        <div>
+          <h2>Pulse Grid</h2>
+          <p class="sub">Bento modular en pizarra y cian frío</p>
+        </div>
+      </div>
+      <div class="mini-screens">
+        <div class="mini" style="background:linear-gradient(180deg,#151D28,#0F141B);color:#F1F5F9;border-radius:18px">
+          <div><div class="mini-clock">16:40</div><div style="color:#94A3B8">Dom 6 Dic</div></div>
+          <div class="mini-pill" style="background:#1E293B;color:#7DD3FC;border-radius:12px">D·Assist ↗</div>
+          <div class="mini-dots">
+            <div class="mini-dot" style="background:#1E293B;border-radius:99px"></div>
+            <div class="mini-dot" style="background:#1E293B;border-radius:99px"></div>
+            <div class="mini-dot" style="background:#1E293B;border-radius:99px"></div>
+            <div class="mini-dot" style="background:#38BDF8;border-radius:99px"></div>
+          </div>
+          <div style="color:#7DD3FC;text-align:center">Home</div>
+        </div>
+        <div class="mini" style="background:#0F141B;color:#F1F5F9;border-radius:18px">
+          <div style="color:#7DD3FC;font-weight:700">D·Organizer</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">Comunicación</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">Productividad</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">Utilidades</div>
+          <div style="color:#94A3B8;text-align:center">Drawer</div>
+        </div>
+        <div class="mini" style="background:#0F141B;color:#F1F5F9;border-radius:18px">
+          <div style="color:#7DD3FC;font-weight:700">D·Control</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">Bat: 80%</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">PSS: 49 MiB</div>
+          <div class="mini-pill" style="background:#1E293B;border-radius:10px">60 Hz</div>
+          <div style="color:#94A3B8;text-align:center">Control</div>
+        </div>
+      </div>
+      <p class="specs"><strong>Trade-off:</strong> Excelente para widgets y D·Control, pero se aleja de la paleta Orcastrator aprobada en D01 y puede sentirse más denso en 360×800.</p>
+    </article>
+  </section>
+</body>
+</html>

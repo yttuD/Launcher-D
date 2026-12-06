@@ -1,0 +1,25 @@
+# B06 Sanitized Physical Moto G20 5-Sample Repeated PSS (30s & 120s) + CPU (2026-12-06)
+# Device: moto g(20) | Android 11 / API 30 | arm64-v8a | 60 Hz | Wireless ADB (IP/port/serial REDACTED)
+# Build: spikes/l01-compose-shell R8 release (non-prod) | APK SHA256=86D3B8ABE7031A471E18152C395C1D606C9CFF134A6DD7B8EC2F481E43FE5477
+
+=== 5x 30s IDLE PSS SAMPLES (across 5 fresh process launches) ===
+run_1_30s (first-install warmup): TOTAL PSS=175172 KiB (171.07 MiB) | RSS=307796 KiB | SWAP=438 KiB
+run_2_30s:                        TOTAL PSS=46941 KiB  (45.84 MiB)  | RSS=145036 KiB | SWAP=436 KiB
+run_3_30s:                        TOTAL PSS=47296 KiB  (46.19 MiB)  | RSS=145500 KiB | SWAP=438 KiB
+run_4_30s:                        TOTAL PSS=46349 KiB  (45.26 MiB)  | RSS=145268 KiB | SWAP=436 KiB
+run_5_30s:                        TOTAL PSS=45102 KiB  (44.04 MiB)  | RSS=145148 KiB | SWAP=429 KiB
+MEDIAN_30s (5 runs): 46941 KiB (45.84 MiB) | MAX_POST_WARMUP: 46.19 MiB
+
+=== 5x SETTLED 120s IDLE PSS SAMPLES (5s interval) ===
+settled_120s_sample_1: TOTAL PSS=51316 KiB (50.11 MiB) | RSS=152740 KiB | SWAP=341 KiB
+settled_120s_sample_2: TOTAL PSS=51252 KiB (50.05 MiB) | RSS=152676 KiB | SWAP=341 KiB
+settled_120s_sample_3: TOTAL PSS=51051 KiB (49.85 MiB) | RSS=151888 KiB | SWAP=341 KiB
+settled_120s_sample_4: TOTAL PSS=51043 KiB (49.85 MiB) | RSS=151776 KiB | SWAP=341 KiB
+settled_120s_sample_5: TOTAL PSS=51043 KiB (49.85 MiB) | RSS=151776 KiB | SWAP=341 KiB
+MEDIAN_120s (5 samples): 51051 KiB (49.85 MiB) | MAX: 50.11 MiB (zero upward drift)
+
+=== IDLE CPU ===
+top -b -n 1 | grep dev.launcherd.l01.compose -> 0% active CPU (process idle)
+
+=== STOCK HOME RESTORATION ===
+stock_home_after=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)
