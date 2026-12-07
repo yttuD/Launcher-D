@@ -1,20 +1,17 @@
-# Handoff — WORKER (L03-B-R1)
+# Handoff — WORKER (L03-B-R2)
 
-- **Lote:** `L03-B-R1` (REWORK sobre PR #5)
-- **Rama:** `feature/l03-b-functional-home`
+- **Lote:** `L03-B-R2` (PR #5, rama `feature/l03-b-functional-home`)
 - **B0 Checkpoint SHA:** `2398f28282592b48bf297571601d9ae6a56a2eac`
-- **B1 + Evidence SHA:** `47fb08efa3b39b470addd29603a2cc14662f7517`
-- **Coste acumulado:** `$0`
+- **L03-B-R2 Evidence SHA:** `5f1c1acaea51b7960379893b4ac4eaf99f0281c4`
+- **Coste:** `$0`
 
-## Cambios implementados
-
-### Compuerta B0 (F01–F04) — Commit `2398f28282592b48bf297571601d9ae6a56a2eac`
-- **F01 (`AtomicStateStore.kt`):** `loadSync()` verifica `FutureSchema` e `IoFailure` en ambos archivos (`primary` y `backup`) antes de devolver `Loaded`; lectura acotada por stream (`readBoundedBytes <= 64 KiB`); `validateState()` ejecutado en lectura y escritura sin normalización silenciosa de campos malformados.
-- **F02 (`WidgetTransactionCoordinator.kt`, `LauncherApp.kt`, `MainActivity.kt`):** Coordinador de widgets a nivel de proceso con token monotónico (`txToken`), buffer de comandos UI ante rotación, exclusión mutua estricta en `startBind`/`resizeHosted`/`removeHosted`, y prohibición de borrar `newId` antes de limpieza durable.
-- **F03 (`LauncherFoundationInstrumentedTest.kt`):** Pruebas instrumentadas ampliadas en emulador API 35 verificando `storeReady == true`, `appWidgetIds.size == 0` y fling horizontal real Home -> Control -> Back.
-- **F04 (`app/build.gradle.kts`, `app/gradle.lockfile`, `specs/004-functional-home/evidence/b0-sbom.json`):** 7 configuraciones bloqueadas verificadas sin `--write-locks`, SBOM de 82 dependencias resueltas y consulta gratuita a OSV.dev (`QUERIED_OK`, `0` hallazgos).
-
-### Escritorio Funcional B1 (F05–F06) — Commit `47fb08efa3b39b470addd29603a2cc14662f7517`
-- **Iconos reales (`AppIndexRepository.kt`):** Caché `LruCache<String, Bitmap>` acotada a `<= 8 MiB`, decodificación fuera del hilo UI (`getBadgedIcon`, `maxPx = 96`), clave `stableKey@densityDpi`, invalidación en cambios de paquetes y fallback local.
-- **Páginas de escritorio reales y esquema v3 (`AtomicStateStore.kt`, `LauncherRoot.kt`):** `DesktopPage(id, title, apps)` con IDs estables, migración v0/v1/v2 -> v3, colocación de apps sin colisiones, alta/reorden/eliminación de páginas con confirmación explícita si la página no está vacía, reordenamiento de favoritos (`↑`/`↓`) y eliminación de apps no disponibles.
-- **UX de edición y navegación (`LauncherRoot.kt`, `MainActivity.kt`):** Modo edición solo se cierra si el guardado durable tiene éxito; borrador preservado ante rotación (`rememberSaveable`); banner de estado/error visible fuera de Lab (incluido Stable); Back cierra Edición -> Cajón -> vuelve a Home; `onNewIntent` resetea a D·Home central.
+## Cambios G1 y G2 implementados
+- **G1 (`WidgetTransactionCoordinator.kt`, `MainActivity.kt`, `AtomicStateStore.kt`):**
+  - Todas las mutaciones de layout (`saveLayoutSync`) ahora pasan por la misma cola serial y el mismo `WidgetTransactionCoordinator` con `revision` monotónica y `isSaving`.
+  - Identidad de listener (`attach`/`detach(listenerId)`), acuse de comandos (`ackCommand`) en estado `STARTED`, manejo de fallo de launch (`onLaunchFailedSync`), tokens separados para bind y config (`KEY_BIND_TX_TOKEN` / `KEY_CONFIG_TX_TOKEN`), y `editModeState` guardado en `onSaveInstanceState`.
+  - Validación canónica de claves `serial:paquete/clase` (rechazo de delimitadores `, ; ~ | =`, controles y serial negativo) y campo `dockConfigured` en esquema v3.
+- **G2 (`LauncherRoot.kt`):**
+  - Eliminado `apps.take(12)` en selectores de Dock y páginas extra (reemplazado por `LazyColumn` con todas las apps seleccionables).
+  - Diferenciación explícita entre `"Sugerencias iniciales"` (`!dockConfigured && favorites.isEmpty()`) y `"Dock vacío"` (`dockConfigured && favorites.isEmpty()`).
+  - `FlowRow` adaptativo en barra superior y barra inferior: cero truncamiento de `Guardar`, `Editar` y `Control` a 100% y 200%.
+  - Eliminados contadores diagnósticos e IDs internos de la UI ordinaria de D·Home; `reduceMotion` aplicado en navegación; umbral vertical acumulado en `48.dp`; invalidación de iconos compuestos por `appsVersion` con descarte de callbacks obsoletos.

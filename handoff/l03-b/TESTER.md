@@ -1,26 +1,13 @@
-# Handoff — TESTER (L03-B-R1)
+# Handoff — TESTER (L03-B-R2)
 
-- **Lote:** `L03-B-R1`
+- **Lote:** `L03-B-R2`
 - **B0 Checkpoint SHA:** `2398f28282592b48bf297571601d9ae6a56a2eac`
-- **Evidence SHA:** `47fb08efa3b39b470addd29603a2cc14662f7517`
+- **L03-B-R2 Evidence SHA:** `5f1c1acaea51b7960379893b4ac4eaf99f0281c4`
 
-## Matriz de pruebas ejecutadas
-
-| Tipo / Dispositivo | Comando | Resultado | Detalle |
-| --- | --- | --- | --- |
-| JVM Unit (`experimentalDebug` + `stableDebug`) | `.\gradlew.bat testExperimentalDebugUnitTest testStableDebugUnitTest` (sin `--write-locks`) | **PASS** | `AtomicStateStoreTest` (14), `WidgetTransactionCoordinatorTest` (4), `FavoritesAndLayoutTest` (3), `WidgetReconciliationTest` (5) — 26/26 por variante (52 ejecuciones, 0 fallos) |
-| Android Instrumented (`launcher_d_api35`, API 35) | `$env:ANDROID_SERIAL="emulator-5554"; .\gradlew.bat connectedExperimentalDebugAndroidTest` | **PASS** | `2/2 PASSED (0 skipped, 0 failed)` — Home/Control/Drawer/Back/`recreate()`, `storeReady=true`, `appWidgetIds.size=0`, fling horizontal real |
-| Lint estricto (`experimentalDebug` + `stableRelease`) | `.\gradlew.bat lintExperimentalDebug lintStableRelease` | **PASS** | `abortOnError=true`, `checkReleaseBuilds=true`, 0 errores |
-| Release R8 (`experimentalRelease` + `stableRelease`) | `.\gradlew.bat assembleExperimentalRelease assembleStableRelease` | **PASS** | R8 + shrinkResources OK; `stableRelease` sin firmar (`signingConfig = null`) y sin Lab |
-| Regresión R8 Moto G20 (físico, Android 11) | 5x cold start + 30s PSS + swipe `gfxinfo` | **PASS** | Cold median `443 ms` (`900, 449, 396, 443, 406 ms`), 30s PSS `72,848 KB` (`71.14 MiB`), `gfxinfo`: `251` frames, `14` janky (`5.58%`, **94.42% non-jank**), `p95 = 17 ms` |
-| Supply Chain / OSV.dev ($0) | `https://api.osv.dev/v1/querybatch` sobre 82 deps de `app/gradle.lockfile` | **PASS** | `QUERIED_OK`, `0` hallazgos |
-
-## Capturas nativas reales (API 35, sanitizadas)
-- `specs/004-functional-home/evidence/screenshots/api35-01-home-normal.png`
-- `specs/004-functional-home/evidence/screenshots/api35-02-edit-mode.png`
-- `specs/004-functional-home/evidence/screenshots/api35-03-drawer.png`
-- `specs/004-functional-home/evidence/screenshots/api35-04-font-200.png`
-
-## Límites honestos (`NOT_RUN` / sin inflar)
-- Diálogos del sistema operativo de concesión de rol HOME y bind/config de widgets en emulador API 35 no automatizados por UIAutomator; las pruebas manuales equivalentes en Moto G20 físico fueron aceptadas en L03-A-R2.
-- Moto G35 5G: **no tocado** (reservado para RC final).
+## Resultados reales ejecutados
+- **JVM Unit (`experimentalDebug` + `stableDebug`, sin `--write-locks`):** `28/28` PASS por variante (`56` ejecuciones, `0` fallos). Incluye `saveLayoutSurvivesActivityRecreationAndSubsequentWidgetBind`, `invalidFavoriteKeyFormatRejected` y `explicitlyEmptyDockRoundTripsWithoutAutoRefill`.
+- **Android Instrumented (`launcher_d_api35`, API 35):** `3/3` PASS (`0` fallos, `0` omitidos). Incluye `editModeSaveEmptyDockAndAddPageSurviveActivityRecreation` (UI real: Editar -> + Página -> Guardar -> `Dock vacío` -> `scenario.recreate()` en el mismo proceso -> conserva `dockConfigured=true`, `0` favoritos y `1` página extra).
+- **Lint estricto (`experimentalDebug` + `stableRelease`):** PASS.
+- **Release R8 APKs:** `experimentalRelease` (`f32c14d4...`) y `stableRelease` unsigned (`ff335790...`) PASS.
+- **Capturas nativas reales (API 35, verificadas visualmente):** cero truncamiento de `Guardar` en `api35-02-edit-mode.png` y cero truncamiento de `Editar` / `Control` a 200% en `api35-04-font-200.png`.
+- **Limitaciones honestas (`NOT_RUN`):** diálogos OS interactivos HOME/Widget en emulador API 35 no automatizados; regresión R8 en Moto G20 no re-ejecutada en R2 por desconexión mDNS (histórico L03-B y R1 preservado en `benchmark-results.md`).
