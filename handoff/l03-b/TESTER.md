@@ -1,17 +1,26 @@
-# Handoff — TESTER (L03-B Functional Orca D·Home)
+# Handoff — TESTER (L03-B-R1)
 
-- **Lot:** L03-B — Functional Orca D·Home
-- **B0 Checkpoint SHA:** `d9fdc15b325cc200c6834805f697a1e9d088f93f`
-- **Evidence Commit SHA Tested:** `bf76a2c858df37bb06f02e3987ffd873a4c5778b`
-- **Execution Mode:** Same-agent separated Tester stage (distinct from independent ChatGPT Judge review)
-- **Date:** 2026-12-07
+- **Lote:** `L03-B-R1`
+- **B0 Checkpoint SHA:** `2398f28282592b48bf297571601d9ae6a56a2eac`
+- **Evidence SHA:** `47fb08efa3b39b470addd29603a2cc14662f7517`
 
-## B0 / B1 / B2 Matrix
+## Matriz de pruebas ejecutadas
 
-| Case | Device / Mode | Status | Evidence |
-|---|---|---|---|
-| B0: `AtomicStateStore` `IoFailure` fail-closed + strict invariants + 13/13 JUnit + strict lint | Local JVM / Build | **`PASS`** | Checkpoint `d9fdc15b...`, `b0-checkpoint.md` |
-| B1: `FavoritesAndLayoutTest` (v1->v2 migration, max-8/duplicates/0..3 pages) + full 15/15 JUnit | Local JVM | **`PASS` (15/15)** | `gradlew testExperimentalDebugUnitTest` |
-| B2: Strict lint (`abortOnError=true`, `checkReleaseBuilds=true`) + `EXP_R8` (`1.54 MiB`) + `STABLE_UNSIGNED` (`1.53 MiB`) | Local Build | **`PASS`** | `B2_BUILD_EXIT=0` |
-| B2: Physical Moto G20 R8 (`505 ms` median cold, `40.22 MiB` 30s PSS, `434` frames `94.93%` non-janky `p95=16 ms`, stock intact) | **Moto G20 API 30** | **`PASS` / `NEAR_GATE` proxy** | `evidence/b2-moto-g20-benchmark.txt` |
-| B2: Fresh API 35 Emulator UIAutomator & native screenshots | **API 35 Emulator** | **`NOT_RUN`** | Honestly reported (not inflated) |
+| Tipo / Dispositivo | Comando | Resultado | Detalle |
+| --- | --- | --- | --- |
+| JVM Unit (`experimentalDebug` + `stableDebug`) | `.\gradlew.bat testExperimentalDebugUnitTest testStableDebugUnitTest` (sin `--write-locks`) | **PASS** | `AtomicStateStoreTest` (14), `WidgetTransactionCoordinatorTest` (4), `FavoritesAndLayoutTest` (3), `WidgetReconciliationTest` (5) — 26/26 por variante (52 ejecuciones, 0 fallos) |
+| Android Instrumented (`launcher_d_api35`, API 35) | `$env:ANDROID_SERIAL="emulator-5554"; .\gradlew.bat connectedExperimentalDebugAndroidTest` | **PASS** | `2/2 PASSED (0 skipped, 0 failed)` — Home/Control/Drawer/Back/`recreate()`, `storeReady=true`, `appWidgetIds.size=0`, fling horizontal real |
+| Lint estricto (`experimentalDebug` + `stableRelease`) | `.\gradlew.bat lintExperimentalDebug lintStableRelease` | **PASS** | `abortOnError=true`, `checkReleaseBuilds=true`, 0 errores |
+| Release R8 (`experimentalRelease` + `stableRelease`) | `.\gradlew.bat assembleExperimentalRelease assembleStableRelease` | **PASS** | R8 + shrinkResources OK; `stableRelease` sin firmar (`signingConfig = null`) y sin Lab |
+| Regresión R8 Moto G20 (físico, Android 11) | 5x cold start + 30s PSS + swipe `gfxinfo` | **PASS** | Cold median `443 ms` (`900, 449, 396, 443, 406 ms`), 30s PSS `72,848 KB` (`71.14 MiB`), `gfxinfo`: `251` frames, `14` janky (`5.58%`, **94.42% non-jank**), `p95 = 17 ms` |
+| Supply Chain / OSV.dev ($0) | `https://api.osv.dev/v1/querybatch` sobre 82 deps de `app/gradle.lockfile` | **PASS** | `QUERIED_OK`, `0` hallazgos |
+
+## Capturas nativas reales (API 35, sanitizadas)
+- `specs/004-functional-home/evidence/screenshots/api35-01-home-normal.png`
+- `specs/004-functional-home/evidence/screenshots/api35-02-edit-mode.png`
+- `specs/004-functional-home/evidence/screenshots/api35-03-drawer.png`
+- `specs/004-functional-home/evidence/screenshots/api35-04-font-200.png`
+
+## Límites honestos (`NOT_RUN` / sin inflar)
+- Diálogos del sistema operativo de concesión de rol HOME y bind/config de widgets en emulador API 35 no automatizados por UIAutomator; las pruebas manuales equivalentes en Moto G20 físico fueron aceptadas en L03-A-R2.
+- Moto G35 5G: **no tocado** (reservado para RC final).

@@ -1,15 +1,20 @@
-# Handoff — WORKER (L03-B Functional Orca D·Home)
+# Handoff — WORKER (L03-B-R1)
 
-- **Lot:** L03-B — Functional Orca D·Home (B00, B0, B1, B2, B3)
-- **Branch:** `feature/l03-b-functional-home`
-- **Base Commit (`origin/main` after PR #4 merge):** `cbde429a28c22b16a73240d9c731c7fce951bb99`
-- **B0 Checkpoint Commit SHA:** `d9fdc15b325cc200c6834805f697a1e9d088f93f`
-- **Evidence Commit SHA (mechanically verified):** `bf76a2c858df37bb06f02e3987ffd873a4c5778b`
-- **Model Used:** Gemini 4 Neon (Low)
-- **Date:** 2026-12-07
+- **Lote:** `L03-B-R1` (REWORK sobre PR #5)
+- **Rama:** `feature/l03-b-functional-home`
+- **B0 Checkpoint SHA:** `2398f28282592b48bf297571601d9ae6a56a2eac`
+- **B1 + Evidence SHA:** `47fb08efa3b39b470addd29603a2cc14662f7517`
+- **Coste acumulado:** `$0`
 
-## Completed Work
-- **B00 (`PASS`):** Verified PR #4 exact reviewed head (`9087ae67...`), merged into `main`, branched `feature/l03-b-functional-home`.
-- **B0 Checkpoint (`PASS`, SHA `d9fdc15b...`):** Hardened `AtomicStateStore` (`IoFailure` fail-closed without silent backup fallback, strict invariants for `pendingPhase`/`hostedWidgetId`/`widgetHeightDp`), 13/13 JUnit `PASS`, strict lint `PASS`, committed separately before starting B1.
-- **B1 (`PASS`):** Implemented Functional Orca D·Home: schema v2 (`favorites` max 8 unique keys + `extraDesktopPages` 0..3 + automatic v0/v1->v2 migration), clean Orca Home UI (live reactive clock/date, `D·Search (L04)` pill, Favorites Dock with long-press & accessible **"Editar"** atomic Edit Mode, unavailable app handling, optional extra pages), and Experimental **"Lab"** toggle (`BuildConfig.IS_EXPERIMENTAL == true` only; absent in `Stable`).
-- **B2 (`PASS` unit/lint/R8/Stable/G20; API 35 fresh run `NOT_RUN`):** **15/15 JUnit `PASS`**, strict lint `PASS`, `EXP_R8` `1.54 MiB` (`3F65E1BE...`), `STABLE_UNSIGNED` `1.53 MiB` (`5DBA0AC1...`), Moto G20 R8 benchmark: 5x cold median **`505 ms`** (`PASS`), 30s PSS **`40.22 MiB`** (`PASS`), `434` frames `94.93%` non-janky (`p90=9 ms, p95=16 ms`), stock Motorola HOME intact.
+## Cambios implementados
+
+### Compuerta B0 (F01–F04) — Commit `2398f28282592b48bf297571601d9ae6a56a2eac`
+- **F01 (`AtomicStateStore.kt`):** `loadSync()` verifica `FutureSchema` e `IoFailure` en ambos archivos (`primary` y `backup`) antes de devolver `Loaded`; lectura acotada por stream (`readBoundedBytes <= 64 KiB`); `validateState()` ejecutado en lectura y escritura sin normalización silenciosa de campos malformados.
+- **F02 (`WidgetTransactionCoordinator.kt`, `LauncherApp.kt`, `MainActivity.kt`):** Coordinador de widgets a nivel de proceso con token monotónico (`txToken`), buffer de comandos UI ante rotación, exclusión mutua estricta en `startBind`/`resizeHosted`/`removeHosted`, y prohibición de borrar `newId` antes de limpieza durable.
+- **F03 (`LauncherFoundationInstrumentedTest.kt`):** Pruebas instrumentadas ampliadas en emulador API 35 verificando `storeReady == true`, `appWidgetIds.size == 0` y fling horizontal real Home -> Control -> Back.
+- **F04 (`app/build.gradle.kts`, `app/gradle.lockfile`, `specs/004-functional-home/evidence/b0-sbom.json`):** 7 configuraciones bloqueadas verificadas sin `--write-locks`, SBOM de 82 dependencias resueltas y consulta gratuita a OSV.dev (`QUERIED_OK`, `0` hallazgos).
+
+### Escritorio Funcional B1 (F05–F06) — Commit `47fb08efa3b39b470addd29603a2cc14662f7517`
+- **Iconos reales (`AppIndexRepository.kt`):** Caché `LruCache<String, Bitmap>` acotada a `<= 8 MiB`, decodificación fuera del hilo UI (`getBadgedIcon`, `maxPx = 96`), clave `stableKey@densityDpi`, invalidación en cambios de paquetes y fallback local.
+- **Páginas de escritorio reales y esquema v3 (`AtomicStateStore.kt`, `LauncherRoot.kt`):** `DesktopPage(id, title, apps)` con IDs estables, migración v0/v1/v2 -> v3, colocación de apps sin colisiones, alta/reorden/eliminación de páginas con confirmación explícita si la página no está vacía, reordenamiento de favoritos (`↑`/`↓`) y eliminación de apps no disponibles.
+- **UX de edición y navegación (`LauncherRoot.kt`, `MainActivity.kt`):** Modo edición solo se cierra si el guardado durable tiene éxito; borrador preservado ante rotación (`rememberSaveable`); banner de estado/error visible fuera de Lab (incluido Stable); Back cierra Edición -> Cajón -> vuelve a Home; `onNewIntent` resetea a D·Home central.
