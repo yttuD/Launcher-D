@@ -28,9 +28,15 @@ class LauncherFoundationInstrumentedTest {
             device.pressBack()
             assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 
-            // Open Drawer and close via Back
+            // Open D·Organizer (Drawer) and close via Back
             device.findObject(By.desc("Cajón")).click()
-            assertNotNull(device.wait(Until.findObject(By.textContains("Cajón de apps")), 3000))
+            assertNotNull(device.wait(Until.findObject(By.textContains("D·Organizer")), 3000))
+            device.pressBack()
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
+
+            // Open D·Search and close via Back
+            device.findObject(By.desc("Buscar")).click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("D·Search")), 3000))
             device.pressBack()
             assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 
@@ -118,6 +124,25 @@ class LauncherFoundationInstrumentedTest {
                 beforePages,
                 app.widgetCoordinator.currentSnapshot().state.desktopPages.size
             )
+        }
+    }
+
+    @Test
+    fun gesturesConfigureReassignAndResetInControl() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val ctrl = device.wait(Until.findObject(By.desc("Control")), 5000)
+            assertNotNull(ctrl)
+            ctrl.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Gestos en D·Home")), 3000))
+            val upSearch = device.wait(Until.findObject(By.desc("Gesto arriba Buscar")), 3000)
+            assertNotNull(upSearch)
+            upSearch.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Arriba: OPEN_SEARCH")), 3000))
+
+            val resetBtn = device.wait(Until.findObject(By.desc("Restablecer")), 3000)
+            assertNotNull(resetBtn)
+            resetBtn.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Arriba: OPEN_DRAWER")), 3000))
         }
     }
 }

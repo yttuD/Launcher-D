@@ -46,7 +46,7 @@ class FavoritesAndLayoutTest {
         File(tmp.root, "launcher_state.dat").writeText("sha256=${sha256(payload)}\n$payload")
         val store = AtomicStateStore(tmp.root)
         val loaded = (store.loadSync() as LoadOutcome.Loaded).state
-        assertEquals(3, loaded.schemaVersion)
+        assertEquals(LauncherState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion)
         assertEquals(listOf("0:com.a/.A", "0:com.b/.B"), loaded.favorites)
         assertEquals(2, loaded.desktopPages.size)
         assertEquals("p1", loaded.desktopPages[0].id)

@@ -2,6 +2,7 @@ package dev.launcherd.core.apps
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -11,14 +12,22 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionHandler
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 data class AppEntry(
     val label: String,
     val packageName: String,
     val className: String,
-    val userSerial: Long
+    val userSerial: Long,
+    val appCategory: Int = ApplicationInfo.CATEGORY_UNDEFINED
 ) {
     val stableKey: String get() = "$userSerial:$packageName/$className"
 }
@@ -30,10 +39,40 @@ class AppIndexRepository(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val executor = Executors.newSingleThreadExecutor()
-    private val iconExecutor = Executors.newFixedThreadPool(2)
+    private val inFlightLock = Any()
+    private val inFlightCallbacks = HashMap<String, MutableList<(Bitmap?) -> Unit>>()
     private val refreshQueued = AtomicBoolean(false)
-    private val iconGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+    private val iconGeneration = AtomicInteger(0)
     @Volatile private var active = true
+
+    private class KeyedIconTask(val workKey: String, private val block: () -> Unit) : Runnable {
+        override fun run() = block()
+    }
+
+    private fun completeWorkKey(workKey: String, bmp: Bitmap?) {
+        val consumers = synchronized(inFlightLock) { inFlightCallbacks.remove(workKey) }
+        consumers?.forEach { it(bmp) }
+    }
+
+    // Bounded & coalesced icon decode executor (queue <= 32) with atomic generation-scoped cleanup
+    private val iconExecutor = ThreadPoolExecutor(
+        1,
+        2,
+        15L,
+        TimeUnit.SECONDS,
+        ArrayBlockingQueue(32),
+        RejectedExecutionHandler { r, exec ->
+            if (!exec.isShutdown) {
+                val dropped = exec.queue.poll() as? KeyedIconTask
+                if (dropped != null) completeWorkKey(dropped.workKey, null)
+                if (!exec.queue.offer(r) && r is KeyedIconTask) {
+                    completeWorkKey(r.workKey, null)
+                }
+            } else if (r is KeyedIconTask) {
+                completeWorkKey(r.workKey, null)
+            }
+        }
+    )
 
     // Bounded <= 8 MiB icon bitmap cache keyed by stableKey + densityDpi
     private val iconCache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
@@ -72,7 +111,14 @@ class AppIndexRepository(
 
     fun stop() {
         active = false
+        iconGeneration.incrementAndGet()
         try { launcherApps.unregisterCallback(callback) } catch (_: Exception) {}
+        val pending = synchronized(inFlightLock) {
+            val all = inFlightCallbacks.values.flatten()
+            inFlightCallbacks.clear()
+            all
+        }
+        pending.forEach { it(null) }
         iconCache.evictAll()
         executor.shutdownNow()
         iconExecutor.shutdownNow()
@@ -92,24 +138,43 @@ class AppIndexRepository(
             return
         }
         val capturedGen = iconGeneration.get()
-        try {
-            iconExecutor.execute {
-                if (!active || iconGeneration.get() != capturedGen) return@execute
-                val bmp = runCatching {
-                    val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
-                    val activities = launcherApps.getActivityList(entry.packageName, profile)
-                    val info = activities.firstOrNull { it.componentName.className == entry.className }
-                        ?: return@runCatching null
-                    val drawable = info.getBadgedIcon(densityDpi)
-                    drawableToBoundedBitmap(drawable, maxPx = 96)
-                }.getOrNull()
-                if (bmp != null && iconGeneration.get() == capturedGen) {
-                    iconCache.put(cacheKey, bmp)
-                }
-                if (active && iconGeneration.get() == capturedGen) onLoaded(bmp)
+        val workKey = "$capturedGen:$cacheKey"
+        val shouldSubmit: Boolean
+        synchronized(inFlightLock) {
+            val existing = inFlightCallbacks[workKey]
+            if (existing != null) {
+                if (existing.size < 8) existing.add(onLoaded) else onLoaded(null)
+                shouldSubmit = false
+            } else {
+                inFlightCallbacks[workKey] = mutableListOf(onLoaded)
+                shouldSubmit = true
             }
+        }
+        if (!shouldSubmit) return
+        try {
+            iconExecutor.execute(KeyedIconTask(workKey) {
+                var resultBmp: Bitmap? = null
+                try {
+                    if (active && iconGeneration.get() == capturedGen) {
+                        resultBmp = runCatching {
+                            val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
+                            val activities = launcherApps.getActivityList(entry.packageName, profile)
+                            val info = activities.firstOrNull { it.componentName.className == entry.className }
+                                ?: return@runCatching null
+                            val drawable = info.getBadgedIcon(densityDpi)
+                            drawableToBoundedBitmap(drawable, maxPx = 96)
+                        }.getOrNull()
+                        if (resultBmp != null && iconGeneration.get() == capturedGen) {
+                            iconCache.put(cacheKey, resultBmp)
+                        }
+                    }
+                } finally {
+                    val deliver = if (active && iconGeneration.get() == capturedGen) resultBmp else null
+                    completeWorkKey(workKey, deliver)
+                }
+            })
         } catch (_: Exception) {
-            onLoaded(null)
+            completeWorkKey(workKey, null)
         }
     }
 
@@ -145,7 +210,8 @@ class AppIndexRepository(
                                 label = info.label?.toString() ?: info.componentName.packageName,
                                 packageName = info.componentName.packageName,
                                 className = info.componentName.className,
-                                userSerial = serial
+                                userSerial = serial,
+                                appCategory = info.applicationInfo.category
                             )
                         )
                     }

@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val storeReadyState = mutableStateOf(false)
     private val isSavingState = mutableStateOf(false)
     private val showDrawerState = mutableStateOf(false)
+    private val showSearchState = mutableStateOf(false)
     private val editModeState = mutableStateOf(false)
     private val currentPageState = mutableIntStateOf(1)
     private val backHomeSignalState = mutableIntStateOf(0)
@@ -131,6 +133,7 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    showSearchState.value -> showSearchState.value = false
                     editModeState.value -> if (!isSavingState.value) editModeState.value = false
                     showDrawerState.value -> showDrawerState.value = false
                     currentPageState.intValue != 1 -> backHomeSignalState.intValue += 1
@@ -151,6 +154,10 @@ class MainActivity : ComponentActivity() {
                 favoriteKeys = st.favorites,
                 dockConfigured = st.dockConfigured,
                 desktopPages = st.desktopPages,
+                categories = st.categories,
+                categoriesInitialized = st.categoriesInitialized,
+                appCategoryOverrides = st.appCategoryOverrides,
+                gestures = st.gestures,
                 hostedWidgetId = st.hostedWidgetId,
                 widgetHeightDp = st.widgetHeightDp,
                 statusMessage = statusState.value,
@@ -159,11 +166,42 @@ class MainActivity : ComponentActivity() {
                 isSaving = isSavingState.value,
                 reduceMotion = reduceMotion,
                 showDrawer = showDrawerState.value,
+                showSearch = showSearchState.value,
                 editMode = editModeState.value,
                 showExperimentalControls = BuildConfig.IS_EXPERIMENTAL,
                 backHomeSignal = backHomeSignalState.intValue,
                 onPageChanged = { currentPageState.intValue = it },
                 onToggleDrawer = { showDrawerState.value = it },
+                onToggleSearch = { showSearchState.value = it },
+                onSaveOrganizer = { cats, overrides, initialized ->
+                    app.coordinatorExecutor.execute {
+                        app.widgetCoordinator.saveOrganizerSync(cats, overrides, initialized)
+                    }
+                },
+                onAssignAppCategory = { appKey, catIdOrNull ->
+                    app.coordinatorExecutor.execute {
+                        app.widgetCoordinator.assignAppCategorySync(appKey, catIdOrNull)
+                    }
+                },
+                onUpdateGesture = { transform ->
+                    app.coordinatorExecutor.execute {
+                        app.widgetCoordinator.updateGestureSync(transform)
+                    }
+                },
+                onOpenSystemSetting = { action ->
+                    runCatching { startActivity(Intent(action)) }.onFailure {
+                        statusIsErrorState.value = true
+                        statusState.value = "Ajuste no disponible en este dispositivo"
+                    }
+                },
+                onOpenWebSearch = { query ->
+                    val encoded = Uri.encode(query)
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=$encoded"))
+                    runCatching { startActivity(intent) }.onFailure {
+                        statusIsErrorState.value = true
+                        statusState.value = "No hay navegador disponible para búsqueda web"
+                    }
+                },
                 onToggleEditMode = { enable ->
                     if (!enable) {
                         if (!isSavingState.value) editModeState.value = false
@@ -277,6 +315,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (!isSavingState.value) {
+            showSearchState.value = false
             editModeState.value = false
             showDrawerState.value = false
             backHomeSignalState.intValue += 1
