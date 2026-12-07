@@ -1,15 +1,13 @@
-# Handoff — WORKER (L03-A-R1 Corrective Rework)
+# Handoff — WORKER (L03-A-R2 Focused Native Acceptance Closure)
 
-- **Lot:** L03-A-R1 — Corrective Rework (Addressing N01–N06 from `JUDGE_L03_A_20261206.md`)
+- **Lot:** L03-A-R2 — Addressing R01–R04 from `JUDGE_L03_A_R1_20261206.md`
 - **Branch:** `feature/l03-a-native-foundation`
-- **Evidence Commit SHA (mechanically verified):** `f935925223cc7d2c83f8e4984a900e7e4670cbe1`
+- **Evidence Commit SHA (mechanically verified):** `0b4b07c5adc648056baa701781168a4258a7212b`
 - **Model Used:** Gemini 4 Neon (Low)
-- **Date:** 2026-12-06
+- **Date:** 2026-12-07
 
-## Fixes Implemented (N01–N06)
-- **N01 (`PASS`):** `AtomicStateStore` now stages + `fsync`s temp file, snapshots valid primary to `last_known_good`, replaces without deleting primary first, serializes writes off the UI thread (`saveAsync`), fails closed on unsupported newer schema versions without overwriting, and `MainActivity.persistAndPublish` never publishes state or deletes old widget IDs if persistence fails.
-- **N02 (`PASS`):** `WidgetReconciler` tracks explicit `PendingWidgetPhase` transactions, preserves in-flight `pendingWidgetId` across activity rotation (`KEY_ACTIVE_WIDGET_TX`), reconciles ONLY host-owned IDs (`hostAllocatedIds`), never deletes unowned IDs, validates `getAppWidgetInfo(id) != null`, measures actual container width via `onSizeChanged`, and gates synthetic widget controls strictly behind `BuildConfig.IS_EXPERIMENTAL`.
-- **N03 (`PASS`):** `LauncherRoot` adds vertical swipe-up Home -> Drawer, Back from lateral pages (`Feed`/`Control`) -> Home, reactive `ACTION_TIME_TICK`/`TIME_CHANGED`/`TIMEZONE_CHANGED` BroadcastReceiver in `onStart`/`onStop` (zero polling), `FlowRow` + `verticalScroll` for 200% font scale, and `AppIndexRepository.launch` fails closed on unavailable profile serials.
-- **N04 (`PASS` automated / `NOT_RUN` manual system dialogs):** Added real AndroidX UIAutomator instrumentation test (`LauncherFoundationInstrumentedTest.kt`) and executed it live on **both Android 15 Emulator (API 35)** (`EXIT=0`) and **Physical Moto G20 (Android 11 / API 30)** (`EXIT=0`).
-- **N05 (`PASS`):** Enabled `lint { abortOnError = true }` (`EXIT=0`), isolated debug signing strictly to `experimental` (`stable` `signingConfig = null`), expanded JUnit suite to **8/8 `PASS`**, built `1.51 MiB` R8 experimental APK (`F26422AE...`).
-- **N06 (`PASS` launch/memory, `NEAR_GATE` jank proxy `94.69%`):** Physical Moto G20 R8 benchmark on corrected app: 5x cold median **`348 ms`**, 5x 30 s PSS median **`37.53 MiB`**, 5x 120 s PSS median **`40.54 MiB`**, `0%` idle CPU, `433` frames `94.69%` non-janky (`p90=9 ms, p95=17 ms`), stock Motorola launcher intact.
+## Fixes Implemented (R01–R04)
+- **R01 (`PASS`):** Replaced non-atomic fallback with `FileOutputStream` + `fd.sync()` + `Files.move(..., REPLACE_EXISTING)` for both primary and backup; protected unsupported future schemas in BOTH primary and backup; moved `AtomicStateStore` to process-scoped `LauncherApp` with serial `loadAsync` / `mutateAsync` read-modify-write; added 5/5 JUnit tests (`AtomicStateStoreTest`).
+- **R02 (`PASS`):** Enforced strict `EXTRA_APPWIDGET_ID == pending` (no silent default), validated `pendingProvider` + `pendingPhase` + host ownership (`id in widgetHost.appWidgetIds`), persisted durable state BEFORE deleting old/cancelled widget IDs, and released `activeTxWidgetId` on all error paths.
+- **R03 (`PASS`):** Executed full owner-assisted physical Moto G20 (API 30) interactive gates + ADB verification (`r2-g20-interactive-home-widget.txt`): HOME deny/cancel -> HOME grant (`dev.launcherd.experimental/dev.launcherd.MainActivity`) -> Widget bind deny/allow -> Config cancel/confirm -> Resize -> Process death (`PID 4259 -> force-stop -> CATEGORY_HOME recovery 636 ms -> PID 11091`, single `hostId:53306` + `SyntheticTestWidgetProvider`, zero orphans) -> Restore Motorola stock (`com.motorola.launcher3`) & clean uninstall.
+- **R04 (`PASS`):** Restored runtime `dependencyLocking` + `app/gradle.lockfile`, enabled `checkReleaseBuilds = true` on strict lint (`PASS`), verified `app-stable-release-unsigned.apk` (`1,573,008 bytes`, unsigned, zero synthetic fixture) and `app-experimental-release.apk` (`1.51 MiB`, `56353ADA...`).

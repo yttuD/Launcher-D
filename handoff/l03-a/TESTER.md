@@ -1,18 +1,18 @@
-# Handoff — TESTER (L03-A-R1 Corrective Rework)
+# Handoff — TESTER (L03-A-R2 Focused Native Acceptance Closure)
 
-- **Lot:** L03-A-R1 — Corrective Rework
-- **Evidence Commit SHA Tested:** `f935925223cc7d2c83f8e4984a900e7e4670cbe1`
+- **Lot:** L03-A-R2 — Native Acceptance & Stability Closure
+- **Evidence Commit SHA Tested:** `0b4b07c5adc648056baa701781168a4258a7212b`
 - **Execution Mode:** Same-agent separated Tester stage (distinct from independent ChatGPT Judge review)
-- **Date:** 2026-12-06
+- **Date:** 2026-12-07
 
-## Device & Suite Results
+## Totals by Type & Device
 
-| Subtest | Device / Scope | Status | Evidence |
+| Suite / Gate | Device / Mode | Status | Evidence |
 |---|---|---|---|
-| JUnit Unit Tests (N01/N02 crash, rollback, future-schema, rotation/ownership) | Local JVM | `PASS` (8/8) | `gradlew testExperimentalDebugUnitTest` (`EXIT=0`) |
-| Strict Android Lint (`abortOnError = true`) & Stable `signingConfig = null` | Local build | `PASS` | `gradlew lintExperimentalDebug` (`EXIT=0`) |
-| AndroidX UIAutomator Instrumentation (`LauncherFoundationInstrumentedTest`) | **Android 15 Emulator (API 35)** | `PASS` (1/1) | `evidence/r1-api35-instrumentation.txt` |
-| AndroidX UIAutomator Instrumentation (`LauncherFoundationInstrumentedTest`) | **Physical Moto G20 (API 30)** | `PASS` (1/1) | `evidence/r1-g20-instrumentation.txt` |
-| Physical Moto G20 R8 Benchmark (5x cold `348 ms`, 5x 30s PSS `37.53 MiB`, 5x 120s PSS `40.54 MiB`, 0% idle CPU) | **Physical Moto G20 (API 30)** | `PASS` | `evidence/r1-moto-g20-benchmark.txt` |
-| Physical Moto G20 Swipe `gfxinfo` (`433` frames, `94.69%` non-janky, `p90=9ms`, `p95=17ms`) | **Physical Moto G20 (API 30)** | `NEAR_GATE` | `evidence/r1-moto-g20-benchmark.txt` (honest proxy) |
-| Manual System Dialogs (HOME grant/deny/revoke, Widget bind/config system prompts) | Physical G20 / API 35 | `NOT_RUN` | Honestly reported; requires owner tap or Judge disposition |
+| JUnit Unit Tests (`AtomicStateStoreTest` 5/5 + `WidgetReconciliationTest` 4/4) | Local JVM (Automated) | **`PASS` (9/9)** | `gradlew testExperimentalDebugUnitTest` |
+| Strict Lint (`abortOnError=true`, `checkReleaseBuilds=true`) & `Stable` unsigned APK | Local Build (Automated) | **`PASS`** | `app/gradle.lockfile`, `app/build.gradle.kts` |
+| AndroidX UIAutomator (`LauncherFoundationInstrumentedTest`) | **API 35 Emulator** (Automated) | **`PASS` (1/1)** | `evidence/r1-api35-instrumentation.txt` |
+| AndroidX UIAutomator (`LauncherFoundationInstrumentedTest`) | **Moto G20 API 30** (Automated) | **`PASS` (1/1)** | `evidence/r1-g20-instrumentation.txt` |
+| Physical HOME role (deny/cancel -> grant -> return -> restore Motorola stock) | **Moto G20 API 30** (Owner-assisted + ADB) | **`PASS`** | `evidence/r2-g20-interactive-home-widget.txt` |
+| Physical Widget (bind deny/allow -> config cancel/confirm -> resize -> process death `4259->11091` & zero-orphan recovery) | **Moto G20 API 30** (Owner-assisted + ADB `dumpsys appwidget`) | **`PASS`** | `evidence/r2-g20-interactive-home-widget.txt` |
+| Provisional Performance Baseline (accepted per `JUDGE_L03_A_R1`) | **Moto G20 API 30** | **`PASS` (provisional)** | `evidence/r1-moto-g20-benchmark.txt` |
