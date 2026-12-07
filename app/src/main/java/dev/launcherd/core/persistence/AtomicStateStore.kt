@@ -27,6 +27,7 @@ data class LauncherState(
     val pendingProvider: String = "",
     val widgetHeightDp: Int = 120,
     val favorites: List<String> = emptyList(),
+    val dockConfigured: Boolean = false,
     val desktopPages: List<DesktopPage> = emptyList()
 ) {
     val extraDesktopPages: Int get() = desktopPages.size
@@ -132,7 +133,7 @@ class AtomicStateStore(
             require(page.id.isNotBlank() && page.id.length <= 16 && page.id.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
                 "Invalid desktop page id: ${page.id}"
             }
-            require(page.title.isNotBlank() && page.title.length <= 32 && ';' !in page.title && '|' !in page.title && '=' !in page.title && '\n' !in page.title) {
+            require(page.title.isNotBlank() && page.title.length <= 32 && ';' !in page.title && '~' !in page.title && '|' !in page.title && '=' !in page.title && page.title.none { it.code < 0x20 }) {
                 "Invalid desktop page title: ${page.title}"
             }
             require(page.apps.size <= LauncherState.MAX_APPS_PER_PAGE) { "page ${page.id} exceeds max apps" }
@@ -157,8 +158,14 @@ class AtomicStateStore(
 
     private fun isValidFavoriteKey(key: String): Boolean {
         if (key.isBlank() || key.length > 256) return false
-        if (',' in key || '\n' in key || '\r' in key || '=' in key) return false
-        return '/' in key
+        if (key.any { it.code < 0x20 || it in charArrayOf(',', ';', '~', '|', '=') }) return false
+        val colon = key.indexOf(':')
+        if (colon <= 0) return false
+        val serial = key.substring(0, colon).toLongOrNull() ?: return false
+        if (serial < 0L) return false
+        val comp = key.substring(colon + 1)
+        val slash = comp.indexOf('/')
+        return slash > 0 && slash < comp.lastIndex
     }
 
     fun loadAsync(onResult: (LoadOutcome) -> Unit) {
@@ -238,6 +245,7 @@ class AtomicStateStore(
             val height = map["widgetHeightDp"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
             val rawFavs = map["favorites"] ?: ""
             val favs = if (rawFavs.isEmpty()) emptyList() else rawFavs.split(",").map { it.trim() }
+            val dockConfigured = map["dockConfigured"]?.toBooleanStrictOrNull() ?: favs.isNotEmpty()
             val rawPages = map["desktopPages"] ?: ""
             val pages = parseDesktopPagesStrict(rawPages) ?: return ParseResult.MissingOrCorrupt
             LauncherState(
@@ -249,6 +257,7 @@ class AtomicStateStore(
                 pendingProvider = provider,
                 widgetHeightDp = height,
                 favorites = favs,
+                dockConfigured = dockConfigured,
                 desktopPages = pages
             )
         } else if (version == 2) {
@@ -314,6 +323,7 @@ class AtomicStateStore(
         append("pendingProvider=").append(s.pendingProvider).append('\n')
         append("widgetHeightDp=").append(s.widgetHeightDp).append('\n')
         append("favorites=").append(s.favorites.joinToString(",")).append('\n')
+        append("dockConfigured=").append(s.dockConfigured).append('\n')
         append("desktopPages=").append(serializeDesktopPages(s.desktopPages))
     }
 

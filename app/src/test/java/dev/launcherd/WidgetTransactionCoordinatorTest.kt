@@ -147,11 +147,42 @@ class WidgetTransactionCoordinatorTest {
         coord.loadAndReconcileSync()
 
         // No listener attached when startBind runs (simulates rotation gap)
-        coord.detach()
+        val id1 = coord.attach { _, _ -> }
+        coord.detach(id1)
         coord.startBindSync("dev.launcherd/.WidgetA", 280)
 
         var delivered: WidgetUiCommand? = null
         coord.attach { _, cmd -> delivered = cmd }
         assertTrue(delivered is WidgetUiCommand.LaunchBind)
+    }
+
+    @Test
+    fun saveLayoutSurvivesActivityRecreationAndSubsequentWidgetBind() {
+        val store = AtomicStateStore(tmp.root)
+        val host = FakeWidgetHost()
+        host.autoBind = true
+        val coord = WidgetTransactionCoordinator(store, host)
+        coord.loadAndReconcileSync()
+
+        val favs = listOf("0:com.a/.A", "0:com.b/.B")
+        val pages = listOf(dev.launcherd.core.persistence.DesktopPage("p1", "Trabajo", listOf("0:com.c/.C")))
+        assertTrue(coord.saveLayoutSync(favs, pages, dockConfigured = true).isSuccess)
+
+        // Simulate Activity recreation in same process: new attach BEFORE old detach
+        var recreatedState: LauncherState? = null
+        val oldListener = coord.attach { _, _ -> }
+        val newListener = coord.attach { snap, _ -> recreatedState = snap.state }
+        coord.detach(oldListener) // Must NOT clear newListener!
+
+        assertEquals(favs, recreatedState?.favorites)
+        assertEquals(pages, recreatedState?.desktopPages)
+        assertTrue(recreatedState?.dockConfigured == true)
+
+        // Subsequent widget bind must preserve saved layout and notify newListener
+        coord.startBindSync("dev.launcherd/.WidgetA", 280)
+        assertEquals(favs, recreatedState?.favorites)
+        assertEquals(pages, recreatedState?.desktopPages)
+        assertTrue((recreatedState?.hostedWidgetId ?: -1) > 0)
+        coord.detach(newListener)
     }
 }

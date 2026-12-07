@@ -23,10 +23,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -50,7 +52,9 @@ private fun OrcaButton(
     tokens: ThemeTokens,
     primary: Boolean = false,
     danger: Boolean = false,
+    enabled: Boolean = true,
     isSelected: Boolean = false,
+    a11yLabel: String = label,
     onClick: () -> Unit
 ) {
     val bg = when {
@@ -71,22 +75,23 @@ private fun OrcaButton(
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .alpha(if (enabled) 1f else 0.45f)
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .border(1.dp, borderColor, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .semantics {
-                contentDescription = label
+                contentDescription = a11yLabel
                 selected = isSelected
             }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         BasicText(
             text = label,
             style = TextStyle(color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false
         )
     }
 }
@@ -97,14 +102,20 @@ private fun AppIconTile(
     fallbackLabel: String,
     tokens: ThemeTokens,
     densityDpi: Int,
+    appsVersion: Int,
     onLoadIcon: (AppEntry, Int, (Bitmap?) -> Unit) -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var bitmap by remember(entry?.stableKey, densityDpi) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(entry?.stableKey, densityDpi) {
+    val expectedKey = entry?.stableKey
+    var bitmap by remember(expectedKey, densityDpi, appsVersion) { mutableStateOf<Bitmap?>(null) }
+    LaunchedEffect(expectedKey, densityDpi, appsVersion) {
         if (entry != null) {
-            onLoadIcon(entry, densityDpi) { loaded -> bitmap = loaded }
+            onLoadIcon(entry, densityDpi) { loaded ->
+                if (entry.stableKey == expectedKey) {
+                    bitmap = loaded
+                }
+            }
         }
     }
     val label = entry?.label ?: fallbackLabel
@@ -129,6 +140,7 @@ private fun AppIconTile(
             Image(
                 bitmap = bmp.asImageBitmap(),
                 contentDescription = null,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
@@ -181,13 +193,17 @@ fun LauncherRoot(
     dateText: String,
     apps: List<AppEntry>,
     appsLoaded: Boolean,
+    appsVersion: Int,
     favoriteKeys: List<String>,
+    dockConfigured: Boolean,
     desktopPages: List<DesktopPage>,
     hostedWidgetId: Int,
     widgetHeightDp: Int,
     statusMessage: String,
     statusIsError: Boolean,
     storeReady: Boolean,
+    isSaving: Boolean,
+    reduceMotion: Boolean,
     showDrawer: Boolean,
     editMode: Boolean,
     showExperimentalControls: Boolean,
@@ -213,8 +229,9 @@ fun LauncherRoot(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val densityDpi = (density.density * 160f).toInt().coerceAtLeast(160)
+    val drawerDragThresholdPx = with(density) { 48.dp.toPx() }
 
-    // Preserve Edit Mode draft across rotation via rememberSaveable
+    // Preserve Edit Mode draft across rotation via rememberSaveable (only re-seeded when entering edit mode)
     var draftFavoritesCsv by rememberSaveable(favoriteKeys, editMode) {
         mutableStateOf(favoriteKeys.joinToString(","))
     }
@@ -230,6 +247,13 @@ fun LauncherRoot(
     val draftPages = remember(draftPagesRaw) { decodeDraftPages(draftPagesRaw) }
     val appsByKey = remember(apps) { apps.associateBy { it.stableKey } }
 
+    fun navigateToPage(target: Int) {
+        if (isSaving) return
+        scope.launch {
+            if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
+        }
+    }
+
     LaunchedEffect(pagerState.currentPage) { onPageChanged(pagerState.currentPage) }
     LaunchedEffect(backHomeSignal) {
         if (backHomeSignal > 0 && pagerState.currentPage != 1) {
@@ -241,7 +265,6 @@ fun LauncherRoot(
     val bodyStyle = TextStyle(color = tokens.textPrimary, fontSize = 14.sp)
     val mutedStyle = TextStyle(color = tokens.textSecondary, fontSize = 12.sp)
 
-    // Explicit Orca Dark Obsidian canvas (zero extra wallpaper permissions required)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -249,8 +272,8 @@ fun LauncherRoot(
             .safeDrawingPadding()
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Visible status/error banner in ordinary UI (including Stable) whenever relevant
-            if (statusIsError || statusMessage.startsWith("Escritorio") || statusMessage.startsWith("Estado recuperado")) {
+            // Visible status/error banner in ordinary UI (including Stable)
+            if (statusIsError || statusMessage.startsWith("Escritorio") || statusMessage.startsWith("Guardando") || statusMessage.startsWith("Estado recuperado")) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -277,6 +300,7 @@ fun LauncherRoot(
 
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = !isSaving,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -292,10 +316,8 @@ fun LauncherRoot(
                         ) {
                             BasicText("D·Feed", style = titleStyle)
                             BasicText("Resumen privado, 100% local y sin telemetría.", style = bodyStyle)
-                            BasicText("Aplicaciones indexadas: ${apps.size}", style = mutedStyle)
-                            BasicText("Favoritos en Dock: ${favoriteKeys.size}/${LauncherState.MAX_FAVORITES}", style = mutedStyle)
-                            BasicText("Páginas extra activas: ${desktopPages.size}/${LauncherState.MAX_EXTRA_PAGES}", style = mutedStyle)
-                            BasicText("Lienzo activo: Orca Obsidian (local)", style = mutedStyle)
+                            BasicText("Módulos D·Feed y D·Search planificados para L04–L06.", style = mutedStyle)
+                            BasicText("Lienzo activo: Orca Obsidian (local).", style = mutedStyle)
                         }
                     }
 
@@ -303,46 +325,58 @@ fun LauncherRoot(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .pointerInput(editMode) {
-                                    if (!editMode) {
-                                        detectVerticalDragGestures { _, dragAmount ->
-                                            if (dragAmount < -24f) onToggleDrawer(true)
+                                .pointerInput(editMode, isSaving) {
+                                    if (!editMode && !isSaving) {
+                                        var accumulatedDrag = 0f
+                                        detectVerticalDragGestures(
+                                            onDragStart = { accumulatedDrag = 0f },
+                                            onDragEnd = { accumulatedDrag = 0f },
+                                            onDragCancel = { accumulatedDrag = 0f }
+                                        ) { _, dragAmount ->
+                                            accumulatedDrag += dragAmount
+                                            if (accumulatedDrag <= -drawerDragThresholdPx) {
+                                                accumulatedDrag = 0f
+                                                onToggleDrawer(true)
+                                            }
                                         }
                                     }
                                 }
                                 .combinedClickable(
                                     onClick = {},
-                                    onLongClick = { if (!editMode) onToggleEditMode(true) }
+                                    onLongClick = { if (!editMode && storeReady && !isSaving) onToggleEditMode(true) }
                                 )
-                                .padding(20.dp)
+                                .padding(horizontal = 18.dp, vertical = 14.dp)
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            // Top bar: Orca identity + Edit Mode toggle
-                            Row(
+                            // Adaptive Top Bar (FlowRow prevents truncation at 100% and 200% font scale!)
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Column {
                                     BasicText("ORCA · D·Home", style = titleStyle)
                                     BasicText(dateText, style = mutedStyle)
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     if (editMode) {
-                                        OrcaButton("Cancelar", tokens) { onToggleEditMode(false) }
-                                        OrcaButton("Guardar", tokens, primary = true) {
+                                        OrcaButton("Cancelar", tokens, enabled = !isSaving) { onToggleEditMode(false) }
+                                        OrcaButton("Guardar", tokens, primary = true, enabled = !isSaving) {
                                             onSaveLayout(draftFavorites, draftPages) { ok ->
                                                 if (ok) onToggleEditMode(false)
                                             }
                                         }
                                     } else {
-                                        OrcaButton("Editar", tokens) { onToggleEditMode(true) }
+                                        OrcaButton("Editar", tokens, enabled = storeReady && !isSaving) { onToggleEditMode(true) }
                                     }
                                 }
                             }
 
-                            // Hero Clock card
+                            // Hero Clock card (clean, no diagnostic counters)
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -351,19 +385,16 @@ fun LauncherRoot(
                                     .border(1.dp, tokens.borderSubtle, RoundedCornerShape(18.dp))
                                     .padding(horizontal = 18.dp, vertical = 14.dp)
                             ) {
-                                Column {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     BasicText(
                                         text = timeText,
                                         style = TextStyle(
                                             color = tokens.textPrimary,
-                                            fontSize = 46.sp,
+                                            fontSize = 44.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     )
-                                    BasicText(
-                                        text = if (!appsLoaded) "Cargando índice de apps..." else "${apps.size} apps listas · ${desktopPages.size} páginas extra",
-                                        style = mutedStyle
-                                    )
+                                    BasicText(text = dateText, style = mutedStyle)
                                 }
                             }
 
@@ -379,25 +410,19 @@ fun LauncherRoot(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     BasicText("Modo edición de D·Home", style = titleStyle)
-                                    if (!storeReady) {
-                                        BasicText(
-                                            "Almacenamiento no listo todavía.",
-                                            style = TextStyle(color = Color(0xFFFFBB77), fontSize = 12.sp)
-                                        )
-                                    }
 
-                                    // 1. Desktop Pages management (stable IDs, reorder, non-empty confirm)
-                                    Row(
+                                    // 1. Desktop Pages management
+                                    FlowRow(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         BasicText(
                                             "Páginas extra (${draftPages.size}/${LauncherState.MAX_EXTRA_PAGES})",
                                             style = bodyStyle
                                         )
                                         if (draftPages.size < LauncherState.MAX_EXTRA_PAGES) {
-                                            OrcaButton("+ Página", tokens, primary = true) {
+                                            OrcaButton("+ Página", tokens, primary = true, enabled = !isSaving) {
                                                 val nextNum = (1..9).first { n -> draftPages.none { it.id == "p$n" } }
                                                 val updated = draftPages + DesktopPage("p$nextNum", "Página $nextNum")
                                                 draftPagesRaw = encodeDraftPages(updated)
@@ -406,7 +431,7 @@ fun LauncherRoot(
                                     }
 
                                     for ((idx, pg) in draftPages.withIndex()) {
-                                        Row(
+                                        FlowRow(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
@@ -414,15 +439,15 @@ fun LauncherRoot(
                                                 .border(1.dp, tokens.borderSubtle, RoundedCornerShape(10.dp))
                                                 .padding(8.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
+                                            Column {
                                                 BasicText(pg.title, style = bodyStyle)
-                                                BasicText("${pg.apps.size} apps · ID ${pg.id}", style = mutedStyle)
+                                                BasicText("${pg.apps.size} accesos directos", style = mutedStyle)
                                             }
                                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 if (idx > 0) {
-                                                    OrcaButton("↑", tokens) {
+                                                    OrcaButton("↑", tokens, enabled = !isSaving, a11yLabel = "Subir ${pg.title}") {
                                                         val m = draftPages.toMutableList()
                                                         val item = m.removeAt(idx)
                                                         m.add(idx - 1, item)
@@ -430,14 +455,14 @@ fun LauncherRoot(
                                                     }
                                                 }
                                                 if (idx < draftPages.lastIndex) {
-                                                    OrcaButton("↓", tokens) {
+                                                    OrcaButton("↓", tokens, enabled = !isSaving, a11yLabel = "Bajar ${pg.title}") {
                                                         val m = draftPages.toMutableList()
                                                         val item = m.removeAt(idx)
                                                         m.add(idx + 1, item)
                                                         draftPagesRaw = encodeDraftPages(m)
                                                     }
                                                 }
-                                                OrcaButton("✕", tokens, danger = true) {
+                                                OrcaButton("✕", tokens, danger = true, enabled = !isSaving, a11yLabel = "Quitar ${pg.title}") {
                                                     if (pg.apps.isNotEmpty()) {
                                                         pendingDeletePageId = pg.id
                                                     } else {
@@ -453,7 +478,7 @@ fun LauncherRoot(
                                     if (confirmId != null) {
                                         val targetPg = draftPages.firstOrNull { it.id == confirmId }
                                         if (targetPg != null) {
-                                            Row(
+                                            FlowRow(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(10.dp))
@@ -461,16 +486,15 @@ fun LauncherRoot(
                                                     .border(1.dp, Color(0xFFFF5A5A), RoundedCornerShape(10.dp))
                                                     .padding(10.dp),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 BasicText(
                                                     "¿Eliminar ${targetPg.title} con ${targetPg.apps.size} apps?",
-                                                    style = TextStyle(color = Color(0xFFFFD6D6), fontSize = 12.sp),
-                                                    modifier = Modifier.weight(1f)
+                                                    style = TextStyle(color = Color(0xFFFFD6D6), fontSize = 12.sp)
                                                 )
                                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    OrcaButton("No", tokens) { pendingDeletePageId = null }
-                                                    OrcaButton("Sí", tokens, danger = true) {
+                                                    OrcaButton("No", tokens, enabled = !isSaving) { pendingDeletePageId = null }
+                                                    OrcaButton("Sí", tokens, danger = true, enabled = !isSaving) {
                                                         draftPagesRaw = encodeDraftPages(draftPages.filterNot { it.id == confirmId })
                                                         pendingDeletePageId = null
                                                     }
@@ -480,23 +504,23 @@ fun LauncherRoot(
                                     }
 
                                     // 2. Favorite Dock Reordering + Removing Unavailable Apps
-                                    BasicText("Orden del Dock (${draftFavorites.size}/${LauncherState.MAX_FAVORITES})", style = bodyStyle)
+                                    BasicText("Favoritos en Dock (${draftFavorites.size}/${LauncherState.MAX_FAVORITES})", style = bodyStyle)
                                     for ((idx, key) in draftFavorites.withIndex()) {
                                         val entry = appsByKey[key]
-                                        val label = entry?.label ?: if (!appsLoaded) "Cargando..." else "No disponible (${key.substringAfter(':').substringBefore('/')})"
-                                        Row(
+                                        val label = entry?.label ?: if (!appsLoaded) "Cargando..." else "No disponible"
+                                        FlowRow(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(tokens.bgPrimary)
                                                 .padding(8.dp),
                                             horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            BasicText(label, style = bodyStyle, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            BasicText(label, style = bodyStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                                 if (idx > 0) {
-                                                    OrcaButton("↑", tokens) {
+                                                    OrcaButton("↑", tokens, enabled = !isSaving, a11yLabel = "Subir $label") {
                                                         val m = draftFavorites.toMutableList()
                                                         val it = m.removeAt(idx)
                                                         m.add(idx - 1, it)
@@ -504,32 +528,35 @@ fun LauncherRoot(
                                                     }
                                                 }
                                                 if (idx < draftFavorites.lastIndex) {
-                                                    OrcaButton("↓", tokens) {
+                                                    OrcaButton("↓", tokens, enabled = !isSaving, a11yLabel = "Bajar $label") {
                                                         val m = draftFavorites.toMutableList()
                                                         val it = m.removeAt(idx)
                                                         m.add(idx + 1, it)
                                                         draftFavoritesCsv = m.joinToString(",")
                                                     }
                                                 }
-                                                OrcaButton("✕", tokens, danger = true) {
+                                                OrcaButton("✕", tokens, danger = true, enabled = !isSaving, a11yLabel = "Quitar $label") {
                                                     draftFavoritesCsv = draftFavorites.filterNot { it == key }.joinToString(",")
                                                 }
                                             }
                                         }
                                     }
 
-                                    // 3. Add apps to Dock
-                                    BasicText("Agregar al Dock:", style = mutedStyle)
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    // 3. Full Lazy App Picker (NO apps.take(12) cap!)
+                                    BasicText("Elegir apps para el Dock (${apps.size} disponibles):", style = mutedStyle)
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 200.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        for (app in apps.take(12)) {
+                                        items(apps, key = { "dock_pick_${it.stableKey}" }) { app ->
                                             val isFav = app.stableKey in draftFavorites
                                             OrcaButton(
                                                 label = if (isFav) "✓ ${app.label}" else "+ ${app.label}",
                                                 tokens = tokens,
                                                 primary = isFav,
+                                                enabled = !isSaving,
                                                 isSelected = isFav
                                             ) {
                                                 val updated = if (isFav) {
@@ -568,13 +595,18 @@ fun LauncherRoot(
                                 }
                             }
 
-                            // Favorites Dock with REAL APP ICONS
+                            // Favorites Dock: distinguish initial suggestions vs explicitly empty dock!
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                BasicText("Dock de favoritos", style = mutedStyle)
-                                val displayKeys = if (favoriteKeys.isNotEmpty()) favoriteKeys else apps.take(4).map { it.stableKey }
+                                val showingSuggestions = !dockConfigured && favoriteKeys.isEmpty()
+                                val displayKeys = if (showingSuggestions) apps.take(4).map { it.stableKey } else favoriteKeys
+                                BasicText(
+                                    text = if (showingSuggestions) "Sugerencias iniciales" else "Dock de favoritos",
+                                    style = mutedStyle
+                                )
                                 if (displayKeys.isEmpty()) {
                                     BasicText(
-                                        if (!appsLoaded) "Cargando aplicaciones..." else "Tocá 'Editar' para fijar tus apps favoritas.",
+                                        if (!appsLoaded) "Cargando aplicaciones..."
+                                        else "Dock vacío. Tocá 'Editar' para fijar tus apps favoritas.",
                                         style = mutedStyle
                                     )
                                 } else {
@@ -590,6 +622,7 @@ fun LauncherRoot(
                                                 fallbackLabel = fallback,
                                                 tokens = tokens,
                                                 densityDpi = densityDpi,
+                                                appsVersion = appsVersion,
                                                 onLoadIcon = onLoadAppIcon,
                                                 onClick = { if (entry != null) onLaunchApp(entry) }
                                             )
@@ -635,7 +668,7 @@ fun LauncherRoot(
                                             style = mutedStyle
                                         )
                                         OrcaButton("Vincular Widget Sintético", tokens, primary = true) { onBindSyntheticWidget() }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OrcaButton("Redimensionar", tokens) { onResizeWidget() }
                                             OrcaButton("Quitar Widget", tokens) { onRemoveWidget() }
                                         }
@@ -646,7 +679,7 @@ fun LauncherRoot(
                     }
 
                     else -> {
-                        // Extra Desktop Page (index 2..(1+desktopPages.size)) with REAL app placement!
+                        // Extra Desktop Page (index 2..(1+desktopPages.size))
                         val extraIdx = page - 2
                         val currentPageObj = desktopPages.getOrNull(extraIdx)
                         val draftPageObj = draftPages.firstOrNull { it.id == currentPageObj?.id }
@@ -657,30 +690,27 @@ fun LauncherRoot(
                                 .verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            Row(
+                            FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column {
-                                    BasicText(currentPageObj?.title ?: "Página ${extraIdx + 1}", style = titleStyle)
-                                    BasicText("ID: ${currentPageObj?.id ?: "-"} · ${currentPageObj?.apps?.size ?: 0}/${LauncherState.MAX_APPS_PER_PAGE} apps", style = mutedStyle)
-                                }
+                                BasicText(currentPageObj?.title ?: "Página ${extraIdx + 1}", style = titleStyle)
                                 if (editMode) {
-                                    OrcaButton("Guardar", tokens, primary = true) {
+                                    OrcaButton("Guardar", tokens, primary = true, enabled = !isSaving) {
                                         onSaveLayout(draftFavorites, draftPages) { ok ->
                                             if (ok) onToggleEditMode(false)
                                         }
                                     }
                                 } else {
-                                    OrcaButton("Editar", tokens) { onToggleEditMode(true) }
+                                    OrcaButton("Editar", tokens, enabled = storeReady && !isSaving) { onToggleEditMode(true) }
                                 }
                             }
 
                             val placedKeys = if (editMode && draftPageObj != null) draftPageObj.apps else currentPageObj?.apps.orEmpty()
                             if (placedKeys.isEmpty()) {
                                 BasicText(
-                                    "Página vacía. Tocá 'Editar' para colocar apps en esta página.",
+                                    "Página vacía. Tocá 'Editar' para colocar accesos directos en esta página.",
                                     style = mutedStyle
                                 )
                             } else {
@@ -695,9 +725,10 @@ fun LauncherRoot(
                                             fallbackLabel = if (!appsLoaded) "Cargando" else "No disp.",
                                             tokens = tokens,
                                             densityDpi = densityDpi,
+                                            appsVersion = appsVersion,
                                             onLoadIcon = onLoadAppIcon,
                                             onClick = {
-                                                if (editMode && draftPageObj != null) {
+                                                if (editMode && draftPageObj != null && !isSaving) {
                                                     val updated = draftPages.map { p ->
                                                         if (p.id == draftPageObj.id) p.copy(apps = p.apps - key) else p
                                                     }
@@ -712,17 +743,20 @@ fun LauncherRoot(
                             }
 
                             if (editMode && draftPageObj != null) {
-                                BasicText("Colocar apps en ${draftPageObj.title}:", style = bodyStyle)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                BasicText("Colocar apps en ${draftPageObj.title} (${apps.size} disponibles):", style = bodyStyle)
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 220.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    for (app in apps.take(12)) {
+                                    items(apps, key = { "page_pick_${draftPageObj.id}_${it.stableKey}" }) { app ->
                                         val placed = app.stableKey in draftPageObj.apps
                                         OrcaButton(
                                             label = if (placed) "✓ ${app.label}" else "+ ${app.label}",
                                             tokens = tokens,
                                             primary = placed,
+                                            enabled = !isSaving,
                                             isSelected = placed
                                         ) {
                                             val updated = draftPages.map { p ->
@@ -741,31 +775,33 @@ fun LauncherRoot(
                 }
             }
 
-            // Bottom Navigation Bar
-            Row(
+            // Adaptive Bottom Navigation Bar (FlowRow prevents "..." truncation at 200% font scale!)
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(tokens.surfaceElevated)
                     .border(1.dp, tokens.borderSubtle)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                OrcaButton("Feed", tokens, primary = pagerState.currentPage == 0, isSelected = pagerState.currentPage == 0) {
-                    scope.launch { pagerState.animateScrollToPage(0) }
+                OrcaButton("Feed", tokens, primary = pagerState.currentPage == 0, enabled = !isSaving, isSelected = pagerState.currentPage == 0) {
+                    navigateToPage(0)
                 }
-                OrcaButton("Inicio", tokens, primary = pagerState.currentPage == 1, isSelected = pagerState.currentPage == 1) {
-                    scope.launch { pagerState.animateScrollToPage(1) }
+                OrcaButton("Inicio", tokens, primary = pagerState.currentPage == 1, enabled = !isSaving, isSelected = pagerState.currentPage == 1) {
+                    navigateToPage(1)
                 }
-                OrcaButton("Cajón", tokens, primary = showDrawer, isSelected = showDrawer) {
+                OrcaButton("Cajón", tokens, primary = showDrawer, enabled = !isSaving, isSelected = showDrawer) {
                     onToggleDrawer(!showDrawer)
                 }
                 OrcaButton(
                     "Control",
                     tokens,
                     primary = pagerState.currentPage == controlPageIndex,
+                    enabled = !isSaving,
                     isSelected = pagerState.currentPage == controlPageIndex
                 ) {
-                    scope.launch { pagerState.animateScrollToPage(controlPageIndex) }
+                    navigateToPage(controlPageIndex)
                 }
             }
         }
@@ -779,10 +815,10 @@ fun LauncherRoot(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     BasicText("Cajón de apps (${apps.size})", style = titleStyle)
                     OrcaButton("Cerrar", tokens, primary = true) { onToggleDrawer(false) }
@@ -792,9 +828,12 @@ fun LauncherRoot(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(apps, key = { it.stableKey }) { entry ->
-                        var bmp by remember(entry.stableKey, densityDpi) { mutableStateOf<Bitmap?>(null) }
-                        LaunchedEffect(entry.stableKey, densityDpi) {
-                            onLoadAppIcon(entry, densityDpi) { loaded -> bmp = loaded }
+                        val expectedKey = entry.stableKey
+                        var bmp by remember(expectedKey, densityDpi, appsVersion) { mutableStateOf<Bitmap?>(null) }
+                        LaunchedEffect(expectedKey, densityDpi, appsVersion) {
+                            onLoadAppIcon(entry, densityDpi) { loaded ->
+                                if (entry.stableKey == expectedKey) bmp = loaded
+                            }
                         }
                         Row(
                             modifier = Modifier
@@ -816,6 +855,7 @@ fun LauncherRoot(
                                 Image(
                                     bitmap = icon.asImageBitmap(),
                                     contentDescription = null,
+                                    contentScale = ContentScale.Fit,
                                     modifier = Modifier
                                         .size(32.dp)
                                         .clip(RoundedCornerShape(8.dp))

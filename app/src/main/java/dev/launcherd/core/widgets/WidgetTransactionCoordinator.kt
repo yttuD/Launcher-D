@@ -25,17 +25,20 @@ sealed class WidgetUiCommand {
 }
 
 data class CoordinatorSnapshot(
+    val revision: Long = 0L,
     val state: LauncherState = LauncherState(),
     val storeReady: Boolean = false,
+    val isSaving: Boolean = false,
+    val statusIsError: Boolean = false,
     val statusMessage: String = "Inicializando...",
     val activeTxId: Int = LauncherState.INVALID_WIDGET_ID,
     val activeTxToken: Long = 0L
 )
 
 /**
- * Process-owned coordinator for widget transactions and startup reconciliation.
- * Serializes all bind/config/commit/cancel/resize/remove operations against CURRENT durable state,
- * rejects stale callbacks by monotonic txToken, and buffers UI commands across Activity rotation.
+ * Process-owned single source of truth for ALL launcher state mutations and widget transactions.
+ * Serializes layout saves, startup reconciliation, and bind/config/commit/cancel/resize/remove
+ * against CURRENT durable state with monotonic revision and listener identity.
  */
 class WidgetTransactionCoordinator(
     private val stateStore: AtomicStateStore,
@@ -44,45 +47,121 @@ class WidgetTransactionCoordinator(
     private val lock = Any()
     private var snapshot = CoordinatorSnapshot()
     private var nextToken = 1L
+    private var nextListenerId = 1L
+    private var activeListenerId = 0L
     private var pendingCommand: WidgetUiCommand? = null
     private var listener: ((CoordinatorSnapshot, WidgetUiCommand?) -> Unit)? = null
 
-    fun attach(onUpdate: (CoordinatorSnapshot, WidgetUiCommand?) -> Unit) {
+    fun attach(onUpdate: (CoordinatorSnapshot, WidgetUiCommand?) -> Unit): Long {
+        val id: Long
         val snap: CoordinatorSnapshot
         val cmd: WidgetUiCommand?
         synchronized(lock) {
+            id = nextListenerId++
+            activeListenerId = id
             listener = onUpdate
             snap = snapshot
             cmd = pendingCommand
-            pendingCommand = null
         }
         onUpdate(snap, cmd)
+        return id
     }
 
-    fun detach() {
-        synchronized(lock) { listener = null }
+    fun detach(listenerId: Long) {
+        synchronized(lock) {
+            // Only detach if this is still the active listener (never wipe a newer Activity's listener!)
+            if (activeListenerId == listenerId) {
+                listener = null
+            }
+        }
+    }
+
+    fun ackCommand(txToken: Long) {
+        synchronized(lock) {
+            val cur = pendingCommand
+            val match = when (cur) {
+                is WidgetUiCommand.LaunchBind -> cur.txToken == txToken
+                is WidgetUiCommand.LaunchConfig -> cur.txToken == txToken
+                null -> false
+            }
+            if (match) pendingCommand = null
+        }
+    }
+
+    fun onLaunchFailedSync(txToken: Long, reason: String): CoordinatorSnapshot {
+        ackCommand(txToken)
+        return cancelPendingSync(txToken, "No se pudo abrir diálogo de widget: $reason")
     }
 
     fun currentSnapshot(): CoordinatorSnapshot = synchronized(lock) { snapshot }
 
     private fun publish(next: CoordinatorSnapshot, command: WidgetUiCommand? = null) {
         val target: ((CoordinatorSnapshot, WidgetUiCommand?) -> Unit)?
-        val toDeliver: WidgetUiCommand?
+        val stamped: CoordinatorSnapshot
         synchronized(lock) {
-            snapshot = next
+            stamped = next.copy(revision = snapshot.revision + 1L)
+            snapshot = stamped
             if (command != null) {
-                if (listener != null) {
-                    toDeliver = command
-                } else {
-                    pendingCommand = command
-                    toDeliver = null
-                }
-            } else {
-                toDeliver = null
+                pendingCommand = command
             }
             target = listener
         }
-        target?.invoke(next, toDeliver)
+        target?.invoke(stamped, command)
+    }
+
+    /**
+     * Single-source-of-truth durable layout save (favorites, dockConfigured, desktopPages).
+     * Never writes from a separate queue; updates canonical snapshot.state so Activity recreation
+     * always observes the saved layout.
+     */
+    fun saveLayoutSync(
+        favorites: List<String>,
+        desktopPages: List<dev.launcherd.core.persistence.DesktopPage>,
+        dockConfigured: Boolean = true
+    ): Result<LauncherState> {
+        synchronized(lock) {
+            if (!snapshot.storeReady) {
+                val err = snapshot.copy(
+                    statusIsError = true,
+                    statusMessage = "Almacenamiento aún no listo; reintentá en un segundo"
+                )
+                publish(err)
+                return Result.failure(IllegalStateException("Store not ready"))
+            }
+            if (snapshot.isSaving) {
+                return Result.failure(IllegalStateException("Save already in progress"))
+            }
+            publish(snapshot.copy(isSaving = true, statusIsError = false, statusMessage = "Guardando escritorio..."))
+        }
+        val res = stateStore.mutateSync { cur ->
+            cur.copy(
+                favorites = favorites,
+                dockConfigured = dockConfigured,
+                desktopPages = desktopPages
+            )
+        }
+        res.fold(
+            onSuccess = { saved ->
+                publish(
+                    snapshot.copy(
+                        state = saved,
+                        isSaving = false,
+                        statusIsError = false,
+                        statusMessage = "Escritorio guardado"
+                    )
+                )
+            },
+            onFailure = { err ->
+                publish(
+                    snapshot.copy(
+                        isSaving = false,
+                        statusIsError = true,
+                        statusMessage = "Error al guardar: ${err.message ?: "fallo de almacenamiento"}"
+                    )
+                )
+            }
+        )
+        return res
     }
 
     fun loadAndReconcileSync(): CoordinatorSnapshot {

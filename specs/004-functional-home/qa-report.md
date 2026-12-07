@@ -1,10 +1,22 @@
-# L03-B — QA Report (`specs/004-functional-home/qa-report.md`)
+# QA Report — Launcher-D (L03-B-R2)
 
-| Stage / Case | Device / Mode | Status | Evidence |
-|---|---|---|---|
-| B00: PR #4 exact head verified (`9087ae67...`), merged to `main` (`cbde429a`), branched `feature/l03-b-functional-home` | Git | **`PASS`** | `main` @ `cbde429a` |
-| B0 Checkpoint: `AtomicStateStore` `IoFailure` fail-closed + strict invariants + 13/13 JUnit + strict lint | Local JVM / Build | **`PASS`** | Checkpoint SHA `d9fdc15b...`, `b0-checkpoint.md` |
-| B1 Unit Tests: `AtomicStateStoreTest` (9/9) + `WidgetReconciliationTest` (4/4) + `FavoritesAndLayoutTest` (2/2: v1->v2 migration, bounds, duplicates) | Local JVM | **`PASS` (15/15)** | `gradlew testExperimentalDebugUnitTest` |
-| B2 Strict Lint (`abortOnError=true`, `checkReleaseBuilds=true`) & `Stable` unsigned APK (`5DBA0AC1...`, zero Lab/synthetic fixture) | Local Build | **`PASS`** | `B2_BUILD_EXIT=0` |
-| B2 Physical Moto G20 R8 Benchmark (`505 ms` median cold, `40.22 MiB` PSS, `434` frames `94.93%` non-janky `p95=16 ms`, stock intact) | **Moto G20 API 30** | **`PASS` / `NEAR_GATE` proxy** | `evidence/b2-moto-g20-benchmark.txt` |
-| B2 Fresh API 35 Emulator UIAutomator & native screenshots | **API 35 Emulator** | **`NOT_RUN`** | Honestly reported (not inflated); prior R1 API 35 & R2 G20 manual evidence preserved in `specs/003-native-foundation/` |
+- **Rama:** `feature/l03-b-functional-home` (PR #5 abierto, sin merge, sin L04)
+- **Coste:** `$0`
+
+## Matriz de verificación L03-B-R2 (G1–G3)
+
+| Caso | Dispositivo / Entorno | Estado | Evidencia |
+| --- | --- | --- | --- |
+| G1: Fuente única de estado (`saveLayoutSync` -> `recreate` -> widget bind) | JVM Unit (`WidgetTransactionCoordinatorTest`) + API 35 (`LauncherFoundationInstrumentedTest`) | **PASS** | `28/28` JVM unit por variante (56 total); `3/3` API 35 PASS incluyendo `editModeSaveEmptyDockAndAddPageSurviveActivityRecreation` |
+| G1: Claves canónicas (`serial:pkg/cls`) y rechazo de delimitadores `, ; ~ |` | JVM Unit (`AtomicStateStoreTest`) | **PASS** | `invalidFavoriteKeyFormatRejected` + `explicitlyEmptyDockRoundTripsWithoutAutoRefill` |
+| G2: Selectores sin límite `apps.take(12)`, dock vacío explícito vs sugerencias | Código (`LauncherRoot.kt`) + API 35 UI test | **PASS** | `LazyColumn` sin recorte; `Dock vacío` preservado tras guardar y `recreate()` |
+| G2: Accesibilidad 100% y 200% (cero truncamiento de `Guardar`, `Editar`, `Control`) | API 35 capturas nativas reales | **PASS** | Verificado visualmente en `api35-02-edit-mode.png` y `api35-04-font-200.png` |
+| G3: Lint estricto + `stableRelease` sin firmar y sin Lab | Gradle (`lintExperimentalDebug`, `lintStableRelease`, `assembleStableRelease`) | **PASS** | `abortOnError=true`, `checkReleaseBuilds=true`, APK Stable unsigned (`ff335790...`) |
+| G3: Diálogos del sistema HOME/Widget en emulador API 35 | Emulador API 35 | **NOT_RUN** | Diálogos OS interactivos no automatizados por UIAutomator; flujos manuales equivalentes en Moto G20 físico aceptados en L03-A-R2 |
+| G3: Regresión R8 Moto G20 | Moto G20 físico | **PASS (R1) / NOT_RUN (R2)** | R1 verificado (`443 ms` median, `71.14 MiB` PSS, `94.42%` non-jank); G20 desconectado por mDNS al cierre de R2 |
+
+## Capturas nativas reales (API 35, sanitizadas)
+- `specs/004-functional-home/evidence/screenshots/api35-01-home-normal.png`
+- `specs/004-functional-home/evidence/screenshots/api35-02-edit-mode.png`
+- `specs/004-functional-home/evidence/screenshots/api35-03-drawer.png`
+- `specs/004-functional-home/evidence/screenshots/api35-04-font-200.png`

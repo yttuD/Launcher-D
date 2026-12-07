@@ -183,8 +183,20 @@ class AtomicStateStoreTest {
     @Test
     fun invalidFavoriteKeyFormatRejected() {
         val store = AtomicStateStore(tmp.root)
-        val res = store.mutateSync { it.copy(favorites = listOf("not_a_valid_component")) }
-        assertTrue(res.isFailure)
+        assertTrue(store.mutateSync { it.copy(favorites = listOf("not_a_valid_component")) }.isFailure)
+        assertTrue(store.mutateSync { it.copy(favorites = listOf("-1:com.a/.A")) }.isFailure)
+        assertTrue(store.mutateSync { it.copy(favorites = listOf("0:com.a/.A;inject")) }.isFailure)
+        assertTrue(store.mutateSync { it.copy(favorites = listOf("0:com.a/.A~bad")) }.isFailure)
+        assertTrue(store.mutateSync { it.copy(favorites = listOf("0:com.a/.A|bad")) }.isFailure)
+    }
+
+    @Test
+    fun explicitlyEmptyDockRoundTripsWithoutAutoRefill() {
+        val store = AtomicStateStore(tmp.root)
+        assertTrue(store.mutateSync { it.copy(favorites = emptyList(), dockConfigured = true) }.isSuccess)
+        val loaded = (store.loadSync() as LoadOutcome.Loaded).state
+        assertTrue(loaded.dockConfigured)
+        assertTrue(loaded.favorites.isEmpty())
     }
 
     @Test

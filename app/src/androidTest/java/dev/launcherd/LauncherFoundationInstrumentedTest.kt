@@ -62,4 +62,36 @@ class LauncherFoundationInstrumentedTest {
             assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
         }
     }
+
+    @Test
+    fun editModeSaveEmptyDockAndAddPageSurviveActivityRecreation() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            val editBtn = device.wait(Until.findObject(By.desc("Editar")), 5000)
+            assertNotNull(editBtn)
+            editBtn.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Modo edición")), 3000))
+
+            // Add an extra desktop page and save with explicitly empty dock
+            val addPageBtn = device.wait(Until.findObject(By.desc("+ Página")), 3000)
+            assertNotNull(addPageBtn)
+            addPageBtn.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Página 1")), 3000))
+
+            val saveBtn = device.wait(Until.findObject(By.desc("Guardar")), 3000)
+            assertNotNull(saveBtn)
+            saveBtn.click()
+
+            // Wait for Edit Mode to close and Dock vacío message to appear
+            assertNotNull(device.wait(Until.findObject(By.textContains("Dock vacío")), 5000))
+
+            // Recreate Activity in SAME process -> must preserve empty dock & extra page (G1 single source of truth!)
+            scenario.recreate()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Dock vacío")), 5000))
+            val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LauncherApp
+            val state = app.widgetCoordinator.currentSnapshot().state
+            assertTrue("Expected dockConfigured=true after recreate", state.dockConfigured)
+            assertEquals("Expected 0 favorites after recreate", 0, state.favorites.size)
+            assertEquals("Expected 1 extra desktop page after recreate", 1, state.desktopPages.size)
+        }
+    }
 }
