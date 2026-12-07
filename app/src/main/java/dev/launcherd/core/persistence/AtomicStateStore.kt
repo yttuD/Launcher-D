@@ -12,6 +12,12 @@ import java.util.concurrent.Executors
 
 enum class PendingWidgetPhase { NONE, ALLOCATED, BINDING, CONFIGURING }
 
+data class DesktopPage(
+    val id: String,
+    val title: String,
+    val apps: List<String> = emptyList()
+)
+
 data class LauncherState(
     val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
     val themeId: String = "orca",
@@ -21,14 +27,17 @@ data class LauncherState(
     val pendingProvider: String = "",
     val widgetHeightDp: Int = 120,
     val favorites: List<String> = emptyList(),
-    val extraDesktopPages: Int = 0
+    val desktopPages: List<DesktopPage> = emptyList()
 ) {
+    val extraDesktopPages: Int get() = desktopPages.size
+
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 2
+        const val CURRENT_SCHEMA_VERSION = 3
         const val INVALID_WIDGET_ID = -1
         const val MAX_FILE_BYTES = 64 * 1024L
         const val MAX_FAVORITES = 8
         const val MAX_EXTRA_PAGES = 3
+        const val MAX_APPS_PER_PAGE = 12
         val ALLOWED_THEMES = setOf("orca", "obsidian", "titanium")
     }
 }
@@ -116,7 +125,22 @@ class AtomicStateStore(
         for (fav in s.favorites) {
             require(isValidFavoriteKey(fav)) { "Invalid favorite key: $fav" }
         }
-        require(s.extraDesktopPages in 0..LauncherState.MAX_EXTRA_PAGES) { "extraDesktopPages out of bounds" }
+        require(s.desktopPages.size <= LauncherState.MAX_EXTRA_PAGES) { "desktopPages exceeds max ${LauncherState.MAX_EXTRA_PAGES}" }
+        val pageIds = s.desktopPages.map { it.id }
+        require(pageIds.distinct().size == pageIds.size) { "duplicate desktop page IDs not allowed" }
+        for (page in s.desktopPages) {
+            require(page.id.isNotBlank() && page.id.length <= 16 && page.id.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
+                "Invalid desktop page id: ${page.id}"
+            }
+            require(page.title.isNotBlank() && page.title.length <= 32 && ';' !in page.title && '|' !in page.title && '=' !in page.title && '\n' !in page.title) {
+                "Invalid desktop page title: ${page.title}"
+            }
+            require(page.apps.size <= LauncherState.MAX_APPS_PER_PAGE) { "page ${page.id} exceeds max apps" }
+            require(page.apps.distinct().size == page.apps.size) { "duplicate apps in page ${page.id}" }
+            for (appKey in page.apps) {
+                require(isValidFavoriteKey(appKey)) { "Invalid page app key: $appKey" }
+            }
+        }
         if (s.pendingWidgetId == LauncherState.INVALID_WIDGET_ID) {
             require(s.pendingPhase == PendingWidgetPhase.NONE) { "pendingPhase must be NONE when pendingWidgetId is INVALID" }
             require(s.pendingProvider.isEmpty()) { "pendingProvider must be empty when pendingWidgetId is INVALID" }
@@ -204,7 +228,7 @@ class AtomicStateStore(
         if (version > LauncherState.CURRENT_SCHEMA_VERSION) return ParseResult.FutureSchema(version)
 
         val candidate = if (version == LauncherState.CURRENT_SCHEMA_VERSION) {
-            // Strict v2 parsing: NO silent normalization or fallback of malformed fields.
+            // Strict v3 parsing: NO silent normalization or fallback of malformed fields.
             val theme = map["themeId"] ?: return ParseResult.MissingOrCorrupt
             val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
             val pending = map["pendingWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
@@ -214,7 +238,8 @@ class AtomicStateStore(
             val height = map["widgetHeightDp"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
             val rawFavs = map["favorites"] ?: ""
             val favs = if (rawFavs.isEmpty()) emptyList() else rawFavs.split(",").map { it.trim() }
-            val extraPages = map["extraDesktopPages"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val rawPages = map["desktopPages"] ?: ""
+            val pages = parseDesktopPagesStrict(rawPages) ?: return ParseResult.MissingOrCorrupt
             LauncherState(
                 schemaVersion = LauncherState.CURRENT_SCHEMA_VERSION,
                 themeId = theme,
@@ -224,10 +249,35 @@ class AtomicStateStore(
                 pendingProvider = provider,
                 widgetHeightDp = height,
                 favorites = favs,
-                extraDesktopPages = extraPages
+                desktopPages = pages
+            )
+        } else if (version == 2) {
+            // Strict v2 -> v3 migration: reject malformed v2 fields, migrate extraDesktopPages count to stable pages.
+            val theme = map["themeId"] ?: return ParseResult.MissingOrCorrupt
+            val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val pending = map["pendingWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val phase = map["pendingPhase"]?.let { runCatching { PendingWidgetPhase.valueOf(it) }.getOrNull() }
+                ?: return ParseResult.MissingOrCorrupt
+            val provider = map["pendingProvider"] ?: ""
+            val height = map["widgetHeightDp"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val rawFavs = map["favorites"] ?: ""
+            val favs = if (rawFavs.isEmpty()) emptyList() else rawFavs.split(",").map { it.trim() }
+            val extraCount = map["extraDesktopPages"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            if (extraCount !in 0..LauncherState.MAX_EXTRA_PAGES) return ParseResult.MissingOrCorrupt
+            val pages = (1..extraCount).map { idx -> DesktopPage(id = "p$idx", title = "Página $idx") }
+            LauncherState(
+                schemaVersion = LauncherState.CURRENT_SCHEMA_VERSION,
+                themeId = theme,
+                hostedWidgetId = hosted,
+                pendingWidgetId = pending,
+                pendingPhase = phase,
+                pendingProvider = provider,
+                widgetHeightDp = height,
+                favorites = favs,
+                desktopPages = pages
             )
         } else {
-            // Legacy v0/v1 -> v2 migration
+            // Legacy v0/v1 -> v3 migration
             val theme = map["themeId"]?.takeIf { it in LauncherState.ALLOWED_THEMES } ?: "orca"
             val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: LauncherState.INVALID_WIDGET_ID
             val pending = if (version == 0) LauncherState.INVALID_WIDGET_ID
@@ -245,7 +295,7 @@ class AtomicStateStore(
                 pendingProvider = provider,
                 widgetHeightDp = height,
                 favorites = emptyList(),
-                extraDesktopPages = 0
+                desktopPages = emptyList()
             )
         }
 
@@ -264,7 +314,26 @@ class AtomicStateStore(
         append("pendingProvider=").append(s.pendingProvider).append('\n')
         append("widgetHeightDp=").append(s.widgetHeightDp).append('\n')
         append("favorites=").append(s.favorites.joinToString(",")).append('\n')
-        append("extraDesktopPages=").append(s.extraDesktopPages)
+        append("desktopPages=").append(serializeDesktopPages(s.desktopPages))
+    }
+
+    private fun serializeDesktopPages(pages: List<DesktopPage>): String =
+        pages.joinToString(";") { p ->
+            "${p.id}~${p.title}~${p.apps.joinToString("|")}"
+        }
+
+    private fun parseDesktopPagesStrict(raw: String): List<DesktopPage>? {
+        if (raw.isEmpty()) return emptyList()
+        val out = mutableListOf<DesktopPage>()
+        for (chunk in raw.split(";")) {
+            val parts = chunk.split("~")
+            if (parts.size != 3) return null
+            val id = parts[0].trim()
+            val title = parts[1].trim()
+            val apps = if (parts[2].isEmpty()) emptyList() else parts[2].split("|").map { it.trim() }
+            out.add(DesktopPage(id = id, title = title, apps = apps))
+        }
+        return out
     }
 
     private fun sha256Hex(input: String): String {

@@ -3,9 +3,14 @@ package dev.launcherd.core.apps
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.LruCache
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -25,15 +30,35 @@ class AppIndexRepository(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val executor = Executors.newSingleThreadExecutor()
+    private val iconExecutor = Executors.newFixedThreadPool(2)
     private val refreshQueued = AtomicBoolean(false)
     @Volatile private var active = true
 
+    // Bounded <= 8 MiB icon bitmap cache keyed by stableKey + densityDpi
+    private val iconCache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+    }
+
     private val callback = object : LauncherApps.Callback() {
-        override fun onPackageRemoved(packageName: String, user: UserHandle) = requestRefresh()
-        override fun onPackageAdded(packageName: String, user: UserHandle) = requestRefresh()
-        override fun onPackageChanged(packageName: String, user: UserHandle) = requestRefresh()
-        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = requestRefresh()
-        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = requestRefresh()
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = invalidateAndRefresh(packageName)
+        override fun onPackageAdded(packageName: String, user: UserHandle) = invalidateAndRefresh(packageName)
+        override fun onPackageChanged(packageName: String, user: UserHandle) = invalidateAndRefresh(packageName)
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
+            iconCache.evictAll()
+            requestRefresh()
+        }
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
+            iconCache.evictAll()
+            requestRefresh()
+        }
+    }
+
+    private fun invalidateAndRefresh(packageName: String) {
+        val snapshot = iconCache.snapshot()
+        for (key in snapshot.keys) {
+            if (key.contains(":$packageName/")) iconCache.remove(key)
+        }
+        requestRefresh()
     }
 
     fun start() {
@@ -44,7 +69,56 @@ class AppIndexRepository(
     fun stop() {
         active = false
         try { launcherApps.unregisterCallback(callback) } catch (_: Exception) {}
+        iconCache.evictAll()
         executor.shutdownNow()
+        iconExecutor.shutdownNow()
+    }
+
+    fun getCachedIcon(entry: AppEntry, densityDpi: Int): Bitmap? =
+        iconCache.get("${entry.stableKey}@$densityDpi")
+
+    fun loadIconAsync(entry: AppEntry, densityDpi: Int, onLoaded: (Bitmap?) -> Unit) {
+        val cacheKey = "${entry.stableKey}@$densityDpi"
+        iconCache.get(cacheKey)?.let {
+            onLoaded(it)
+            return
+        }
+        if (!active) {
+            onLoaded(null)
+            return
+        }
+        try {
+            iconExecutor.execute {
+                if (!active) return@execute
+                val bmp = runCatching {
+                    val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
+                    val activities = launcherApps.getActivityList(entry.packageName, profile)
+                    val info = activities.firstOrNull { it.componentName.className == entry.className }
+                        ?: return@runCatching null
+                    val drawable = info.getBadgedIcon(densityDpi)
+                    drawableToBoundedBitmap(drawable, maxPx = 96)
+                }.getOrNull()
+                if (bmp != null) iconCache.put(cacheKey, bmp)
+                if (active) onLoaded(bmp)
+            }
+        } catch (_: Exception) {
+            onLoaded(null)
+        }
+    }
+
+    private fun drawableToBoundedBitmap(drawable: Drawable, maxPx: Int): Bitmap {
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            val src = drawable.bitmap
+            if (src.width <= maxPx && src.height <= maxPx) return src
+            return Bitmap.createScaledBitmap(src, maxPx, maxPx, true)
+        }
+        val w = drawable.intrinsicWidth.takeIf { it > 0 }?.coerceAtMost(maxPx) ?: maxPx
+        val h = drawable.intrinsicHeight.takeIf { it > 0 }?.coerceAtMost(maxPx) ?: maxPx
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        drawable.setBounds(0, 0, canvas.width, canvas.height)
+        drawable.draw(canvas)
+        return bmp
     }
 
     fun requestRefresh() {

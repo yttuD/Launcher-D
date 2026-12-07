@@ -36,9 +36,12 @@ class MainActivity : ComponentActivity() {
 
     private val launcherState = mutableStateOf(LauncherState())
     private val appsState = mutableStateOf<List<AppEntry>>(emptyList())
+    private val appsLoadedState = mutableStateOf(false)
     private val statusState = mutableStateOf("Inicializando...")
+    private val statusIsErrorState = mutableStateOf(false)
     private val storeReadyState = mutableStateOf(false)
     private val showDrawerState = mutableStateOf(false)
+    private val editModeState = mutableStateOf(false)
     private val currentPageState = mutableIntStateOf(1)
     private val backHomeSignalState = mutableIntStateOf(0)
     private val timeTextState = mutableStateOf(formatTime())
@@ -100,13 +103,19 @@ class MainActivity : ComponentActivity() {
         }
 
         appIndex = AppIndexRepository(this) { list ->
-            runOnUiThread { if (!isDestroyed) appsState.value = list }
+            runOnUiThread {
+                if (!isDestroyed) {
+                    appsState.value = list
+                    appsLoadedState.value = true
+                }
+            }
         }
         appIndex.start()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
+                    editModeState.value -> editModeState.value = false
                     showDrawerState.value -> showDrawerState.value = false
                     currentPageState.intValue != 1 -> backHomeSignalState.intValue += 1
                 }
@@ -120,34 +129,53 @@ class MainActivity : ComponentActivity() {
                 timeText = timeTextState.value,
                 dateText = dateTextState.value,
                 apps = appsState.value,
+                appsLoaded = appsLoadedState.value,
                 favoriteKeys = st.favorites,
-                extraDesktopPages = st.extraDesktopPages,
+                desktopPages = st.desktopPages,
                 hostedWidgetId = st.hostedWidgetId,
                 widgetHeightDp = st.widgetHeightDp,
                 statusMessage = statusState.value,
+                statusIsError = statusIsErrorState.value,
+                storeReady = storeReadyState.value,
                 showDrawer = showDrawerState.value,
+                editMode = editModeState.value,
                 showExperimentalControls = BuildConfig.IS_EXPERIMENTAL,
                 backHomeSignal = backHomeSignalState.intValue,
                 onPageChanged = { currentPageState.intValue = it },
                 onToggleDrawer = { showDrawerState.value = it },
+                onToggleEditMode = { editModeState.value = it },
+                onLoadAppIcon = { entry, dpi, cb ->
+                    appIndex.loadIconAsync(entry, dpi) { bmp ->
+                        runOnUiThread { if (!isDestroyed) cb(bmp) }
+                    }
+                },
                 onLaunchApp = { entry ->
                     appIndex.launch(entry).onFailure {
+                        statusIsErrorState.value = true
                         statusState.value = "App no disponible: ${entry.label}"
                         appIndex.requestRefresh()
                     }
                 },
-                onSaveLayout = { newFavs, newExtraPages ->
-                    if (storeReadyState.value) {
+                onSaveLayout = { newFavs, newPages, onDone ->
+                    if (!storeReadyState.value) {
+                        statusIsErrorState.value = true
+                        statusState.value = "Almacenamiento aún no listo; reintentá en un segundo"
+                        onDone(false)
+                    } else {
                         app.stateStore.mutateAsync(
-                            transform = { it.copy(favorites = newFavs, extraDesktopPages = newExtraPages) }
+                            transform = { it.copy(favorites = newFavs, desktopPages = newPages) }
                         ) { res ->
                             runOnUiThread {
                                 if (isDestroyed) return@runOnUiThread
                                 res.onSuccess { saved ->
                                     launcherState.value = saved
+                                    statusIsErrorState.value = false
                                     statusState.value = "Escritorio guardado"
-                                }.onFailure {
-                                    statusState.value = "Error al guardar escritorio"
+                                    onDone(true)
+                                }.onFailure { err ->
+                                    statusIsErrorState.value = true
+                                    statusState.value = "Error al guardar: ${err.message ?: "fallo de almacenamiento"}"
+                                    onDone(false)
                                 }
                             }
                         }
@@ -206,6 +234,14 @@ class MainActivity : ComponentActivity() {
                 configLauncher.launch(intent)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Pressing HOME while already on Launcher-D resets cleanly to center D·Home
+        editModeState.value = false
+        showDrawerState.value = false
+        backHomeSignalState.intValue += 1
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
