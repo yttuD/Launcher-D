@@ -45,6 +45,7 @@ data class LauncherState(
     val dockConfigured: Boolean = false,
     val desktopPages: List<DesktopPage> = emptyList(),
     val categories: List<AppCategory> = emptyList(),
+    val categoriesInitialized: Boolean = false,
     val appCategoryOverrides: Map<String, String> = emptyMap(),
     val gestures: GestureConfig = GestureConfig()
 ) {
@@ -123,11 +124,21 @@ class AtomicStateStore(
         }
         val next = transform(current)
         validateState(next)
-        baseDir.mkdirs()
-        if (p is ParseResult.Ok) {
-            atomicWriter(backupFile, envelopeFor(p.state))
+        val nextBytes = envelopeFor(next)
+        require(nextBytes.size <= LauncherState.MAX_FILE_BYTES) {
+            "State envelope exceeds max ${LauncherState.MAX_FILE_BYTES} bytes (${nextBytes.size} bytes)"
         }
-        atomicWriter(primaryFile, envelopeFor(next))
+        val backupBytes = if (p is ParseResult.Ok) envelopeFor(p.state) else null
+        if (backupBytes != null) {
+            require(backupBytes.size <= LauncherState.MAX_FILE_BYTES) {
+                "Backup envelope exceeds max ${LauncherState.MAX_FILE_BYTES} bytes"
+            }
+        }
+        baseDir.mkdirs()
+        if (backupBytes != null) {
+            atomicWriter(backupFile, backupBytes)
+        }
+        atomicWriter(primaryFile, nextBytes)
         cachedState = next
         next
     }
@@ -168,6 +179,7 @@ class AtomicStateStore(
         require(catIds.distinct().size == catIds.size) { "duplicate category IDs not allowed" }
         val hexRegex = Regex("^#[0-9A-Fa-f]{6}$")
         for (cat in s.categories) {
+            require(cat.id != "all" && cat.id != "uncategorized") { "Reserved category id: ${cat.id}" }
             require(cat.id.isNotBlank() && cat.id.length <= 20 && cat.id.all { it.isLetterOrDigit() || it == '_' || it == '-' }) {
                 "Invalid category id: ${cat.id}"
             }
@@ -291,6 +303,7 @@ class AtomicStateStore(
             val rawPages = map["desktopPages"] ?: ""
             val pages = parseDesktopPagesStrict(rawPages) ?: return ParseResult.MissingOrCorrupt
             val cats = parseCategoriesStrict(map["categories"] ?: "") ?: return ParseResult.MissingOrCorrupt
+            val catsInit = map["categoriesInitialized"]?.toBooleanStrictOrNull() ?: cats.isNotEmpty()
             val overrides = parseOverridesStrict(map["appCategoryOverrides"] ?: "") ?: return ParseResult.MissingOrCorrupt
             val gestures = parseGesturesStrict(map["gestures"] ?: "") ?: return ParseResult.MissingOrCorrupt
             LauncherState(
@@ -305,6 +318,7 @@ class AtomicStateStore(
                 dockConfigured = dockConfigured,
                 desktopPages = pages,
                 categories = cats,
+                categoriesInitialized = catsInit,
                 appCategoryOverrides = overrides,
                 gestures = gestures
             )
@@ -400,6 +414,7 @@ class AtomicStateStore(
         append("dockConfigured=").append(s.dockConfigured).append('\n')
         append("desktopPages=").append(serializeDesktopPages(s.desktopPages)).append('\n')
         append("categories=").append(serializeCategories(s.categories)).append('\n')
+        append("categoriesInitialized=").append(s.categoriesInitialized).append('\n')
         append("appCategoryOverrides=").append(serializeOverrides(s.appCategoryOverrides)).append('\n')
         append("gestures=").append("${s.gestures.swipeUpHome.name}|${s.gestures.swipeRightHome.name}|${s.gestures.swipeLeftHome.name}")
     }

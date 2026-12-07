@@ -26,7 +26,9 @@ object SearchEngine {
         "edit_home" to "Editar escritorio",
         "open_gestures" to "Configurar gestos",
         "open_drawer" to "Abrir D·Organizer (Cajón)",
-        "open_home_settings" to "Ajustes de Inicio"
+        "open_home_settings" to "Ajustes de Inicio",
+        "open_wifi_settings" to "Ajustes de Wi-Fi",
+        "open_display_settings" to "Ajustes de Pantalla"
     )
 
     fun normalize(input: String): String {
@@ -93,11 +95,13 @@ object SearchEngine {
     internal fun scoreText(normQuery: String, targetRaw: String): Int {
         val target = normalize(targetRaw)
         if (target.isEmpty()) return 0
-        if (target == normQuery) return 100
-        if (target.startsWith(normQuery)) return 80
+        val compactQ = SEPARATORS.replace(normQuery, "")
+        val compactTarget = SEPARATORS.replace(target, "")
+        if (target == normQuery || (compactQ.isNotEmpty() && compactTarget == compactQ)) return 100
+        if (target.startsWith(normQuery) || (compactQ.isNotEmpty() && compactTarget.startsWith(compactQ))) return 80
         val tokens = SEPARATORS.split(target).filter { it.isNotEmpty() }
         if (tokens.any { it.startsWith(normQuery) }) return 60
-        if (normQuery in target) return 40
+        if (normQuery in target || (compactQ.length >= 3 && compactQ in compactTarget)) return 40
         // Conservative bounded fuzzy: only for queries >= 4 chars, max distance 1 (or 2 for >= 7 chars)
         if (normQuery.length >= 4) {
             val maxDist = if (normQuery.length >= 7) 2 else 1

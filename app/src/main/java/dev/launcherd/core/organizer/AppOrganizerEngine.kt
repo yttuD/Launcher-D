@@ -16,8 +16,8 @@ object AppOrganizerEngine {
         AppCategory("cat_tools", "Utilidades", "#A78BFA", "tools")
     )
 
-    fun effectiveCategories(customCategories: List<AppCategory>): List<AppCategory> =
-        if (customCategories.isEmpty()) DEFAULT_CATEGORIES else customCategories
+    fun effectiveCategories(customCategories: List<AppCategory>, initialized: Boolean): List<AppCategory> =
+        if (!initialized && customCategories.isEmpty()) DEFAULT_CATEGORIES else customCategories
 
     /**
      * Resolves the single primary category ID for an app.

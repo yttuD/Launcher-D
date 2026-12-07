@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity() {
                 dockConfigured = st.dockConfigured,
                 desktopPages = st.desktopPages,
                 categories = st.categories,
+                categoriesInitialized = st.categoriesInitialized,
                 appCategoryOverrides = st.appCategoryOverrides,
                 gestures = st.gestures,
                 hostedWidgetId = st.hostedWidgetId,
@@ -172,14 +173,25 @@ class MainActivity : ComponentActivity() {
                 onPageChanged = { currentPageState.intValue = it },
                 onToggleDrawer = { showDrawerState.value = it },
                 onToggleSearch = { showSearchState.value = it },
-                onSaveOrganizer = { cats, overrides ->
+                onSaveOrganizer = { cats, overrides, initialized ->
                     app.coordinatorExecutor.execute {
-                        app.widgetCoordinator.saveOrganizerSync(cats, overrides)
+                        app.widgetCoordinator.saveOrganizerSync(cats, overrides, initialized)
                     }
                 },
-                onSaveGestures = { g ->
+                onAssignAppCategory = { appKey, catIdOrNull ->
                     app.coordinatorExecutor.execute {
-                        app.widgetCoordinator.saveGesturesSync(g)
+                        app.widgetCoordinator.assignAppCategorySync(appKey, catIdOrNull)
+                    }
+                },
+                onUpdateGesture = { transform ->
+                    app.coordinatorExecutor.execute {
+                        app.widgetCoordinator.updateGestureSync(transform)
+                    }
+                },
+                onOpenSystemSetting = { action ->
+                    runCatching { startActivity(Intent(action)) }.onFailure {
+                        statusIsErrorState.value = true
+                        statusState.value = "Ajuste no disponible en este dispositivo"
                     }
                 },
                 onOpenWebSearch = { query ->

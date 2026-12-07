@@ -1,14 +1,9 @@
-# Benchmark Results — Launcher-D L04 (Moto G20 físico, R8)
+# Benchmark Results — Launcher-D L04 -> L04-R1 (Moto G20 físico, R8)
 
-- **APK `experimentalRelease` SHA-256:** `45ecb458193141ee79c3670bc7d474bd4975f0568bb8e987f53aa30cb2905b6d`
-- **APK `stableRelease` unsigned SHA-256:** `c7baf9a48dbf9f01e0531295421dcec3f621dba1d239bfb4d237d04903f201d0`
-- **Instalación en Moto G20:** `Performing Streamed Install Success`
+| Iteración | APK `experimentalRelease` SHA-256 | Cold Start (1.º / Mediana 5x) | 30s PSS | Post-ciclos + 15s reposo PSS | Swipe `gfxinfo` | Stock HOME |
+| --- | --- | --- | --- | --- | --- | --- |
+| **L04 (histórico)** | `45ecb458...` | `2856 ms` / `465 ms` | `44.02 MiB` | `51.69 MiB` | `94.62%` (`p95 = 16 ms`) | `com.motorola.launcher3` |
+| **L04-R1 (FRESCO)** | `39091e560c98ac84de3fdbbd6746e68020b36e1d13f855197f923dc1068b8f0c` | `1168 ms` / **`772 ms`** (`1168, 902, 620, 772, 501`) | **`79.55 MiB`** (`81,456 KB`) | **`45.38 MiB`** (`46,464 KB`) | `310` frames, `23` janky (`92.58%`, `p95 = 20 ms`, proxy) | `com.motorola.launcher3` intacto |
 
-| Métrica | Resultado FRESCO L04 (Moto G20 R8) | Umbral / Objetivo | Estado |
-| --- | --- | --- | --- |
-| Cold Start (1.º separado / Mediana 5x) | `2856 ms` 1.º / **`465 ms` mediana** (`2856, 467, 386, 402, 465`) | `<= 800 ms` | **PASS** |
-| 30s PSS | **`44.02 MiB`** (`45,072 KB`) | `<= 150 MiB` (aviso `120 MiB`) | **PASS** |
-| Post-5 ciclos swipe + 15s reposo PSS | **`51.69 MiB`** (`52,931 KB`) | Sin crecimiento descontrolado | **PASS** |
-| Swipe `gfxinfo` proxy | `316` frames, `17` janky (**`94.62%` non-jank**, **`p95 = 16 ms`**) | `>= 95%` proxy (L07 deadline real) | **NEAR_GATE** |
-| Búsqueda local warm (>= 222 apps sintéticas, JVM) | `< 10 ms` promedio | `<= 100 ms` p95 | **PASS** |
-| Stock Motorola HOME | `com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher` | Intacto | **PASS** |
+- **APK `stableRelease` unsigned SHA-256 (L04-R1):** `2829e61d1edf76b63fc02cdd548e0821210c39675a6d6b849e8704092612cc29`
+- **Moto G35 5G:** No tocado. **Coste:** `$0`.

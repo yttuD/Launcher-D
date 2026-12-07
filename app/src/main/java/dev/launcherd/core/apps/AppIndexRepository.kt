@@ -14,7 +14,9 @@ import android.os.UserManager
 import android.util.LruCache
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionHandler
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,19 +39,36 @@ class AppIndexRepository(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val executor = Executors.newSingleThreadExecutor()
-    // Bounded & coalesced icon decode executor (queue <= 32, DiscardOldestPolicy)
+    private val inFlightCallbacks = ConcurrentHashMap<String, CopyOnWriteArrayList<(Bitmap?) -> Unit>>()
+    private val refreshQueued = AtomicBoolean(false)
+    private val iconGeneration = AtomicInteger(0)
+    @Volatile private var active = true
+
+    private class KeyedIconTask(val cacheKey: String, private val block: () -> Unit) : Runnable {
+        override fun run() = block()
+    }
+
+    // Bounded & coalesced icon decode executor (queue <= 32) with guaranteed cleanup on rejection/discard
     private val iconExecutor = ThreadPoolExecutor(
         1,
         2,
         15L,
         TimeUnit.SECONDS,
         ArrayBlockingQueue(32),
-        ThreadPoolExecutor.DiscardOldestPolicy()
+        RejectedExecutionHandler { r, exec ->
+            if (!exec.isShutdown) {
+                val dropped = exec.queue.poll() as? KeyedIconTask
+                if (dropped != null) {
+                    inFlightCallbacks.remove(dropped.cacheKey)?.forEach { it(null) }
+                }
+                if (!exec.queue.offer(r) && r is KeyedIconTask) {
+                    inFlightCallbacks.remove(r.cacheKey)?.forEach { it(null) }
+                }
+            } else if (r is KeyedIconTask) {
+                inFlightCallbacks.remove(r.cacheKey)?.forEach { it(null) }
+            }
+        }
     )
-    private val inFlightIconKeys = ConcurrentHashMap.newKeySet<String>()
-    private val refreshQueued = AtomicBoolean(false)
-    private val iconGeneration = AtomicInteger(0)
-    @Volatile private var active = true
 
     // Bounded <= 8 MiB icon bitmap cache keyed by stableKey + densityDpi
     private val iconCache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
@@ -88,7 +107,12 @@ class AppIndexRepository(
 
     fun stop() {
         active = false
+        iconGeneration.incrementAndGet()
         try { launcherApps.unregisterCallback(callback) } catch (_: Exception) {}
+        val pending = inFlightCallbacks.keys.toList()
+        for (k in pending) {
+            inFlightCallbacks.remove(k)?.forEach { it(null) }
+        }
         iconCache.evictAll()
         executor.shutdownNow()
         iconExecutor.shutdownNow()
@@ -108,30 +132,42 @@ class AppIndexRepository(
             return
         }
         val capturedGen = iconGeneration.get()
-        if (!inFlightIconKeys.add(cacheKey)) return
+        val existing = inFlightCallbacks[cacheKey]
+        if (existing != null) {
+            if (existing.size < 8) existing.add(onLoaded) else onLoaded(null)
+            return
+        }
+        val list = CopyOnWriteArrayList<(Bitmap?) -> Unit>().apply { add(onLoaded) }
+        val race = inFlightCallbacks.putIfAbsent(cacheKey, list)
+        if (race != null) {
+            if (race.size < 8) race.add(onLoaded) else onLoaded(null)
+            return
+        }
         try {
-            iconExecutor.execute {
+            iconExecutor.execute(KeyedIconTask(cacheKey) {
+                var resultBmp: Bitmap? = null
                 try {
-                    if (!active || iconGeneration.get() != capturedGen) return@execute
-                    val bmp = runCatching {
-                        val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
-                        val activities = launcherApps.getActivityList(entry.packageName, profile)
-                        val info = activities.firstOrNull { it.componentName.className == entry.className }
-                            ?: return@runCatching null
-                        val drawable = info.getBadgedIcon(densityDpi)
-                        drawableToBoundedBitmap(drawable, maxPx = 96)
-                    }.getOrNull()
-                    if (bmp != null && iconGeneration.get() == capturedGen) {
-                        iconCache.put(cacheKey, bmp)
+                    if (active && iconGeneration.get() == capturedGen) {
+                        resultBmp = runCatching {
+                            val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
+                            val activities = launcherApps.getActivityList(entry.packageName, profile)
+                            val info = activities.firstOrNull { it.componentName.className == entry.className }
+                                ?: return@runCatching null
+                            val drawable = info.getBadgedIcon(densityDpi)
+                            drawableToBoundedBitmap(drawable, maxPx = 96)
+                        }.getOrNull()
+                        if (resultBmp != null && iconGeneration.get() == capturedGen) {
+                            iconCache.put(cacheKey, resultBmp)
+                        }
                     }
-                    if (active && iconGeneration.get() == capturedGen) onLoaded(bmp)
                 } finally {
-                    inFlightIconKeys.remove(cacheKey)
+                    val consumers = inFlightCallbacks.remove(cacheKey)
+                    val deliver = if (active && iconGeneration.get() == capturedGen) resultBmp else null
+                    consumers?.forEach { it(deliver) }
                 }
-            }
+            })
         } catch (_: Exception) {
-            inFlightIconKeys.remove(cacheKey)
-            onLoaded(null)
+            inFlightCallbacks.remove(cacheKey)?.forEach { it(null) }
         }
     }
 

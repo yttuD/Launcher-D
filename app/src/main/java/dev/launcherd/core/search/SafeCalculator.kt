@@ -29,8 +29,12 @@ object SafeCalculator {
 
     fun formatResult(value: Double): String {
         val longVal = value.toLong()
-        return if (value == longVal.toDouble()) longVal.toString()
-        else "%.4f".format(java.util.Locale.ROOT, value).trimEnd('0').trimEnd('.')
+        if (value == longVal.toDouble()) return longVal.toString()
+        val fixed = "%.4f".format(java.util.Locale.ROOT, value).trimEnd('0').trimEnd('.')
+        // Avoid misleading "0" for tiny non-zero numbers (e.g., 1/100000 = 0.00001)
+        return if (value != 0.0 && (fixed == "0" || fixed == "-0")) {
+            "≈ %.4g".format(java.util.Locale.ROOT, value)
+        } else fixed
     }
 
     private sealed class Token {

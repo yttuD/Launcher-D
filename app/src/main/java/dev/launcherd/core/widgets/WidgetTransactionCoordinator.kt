@@ -450,15 +450,41 @@ class WidgetTransactionCoordinator(
 
     fun retryReconcileSync(): CoordinatorSnapshot = loadAndReconcileSync()
 
+    fun assignAppCategorySync(appStableKey: String, targetCategoryId: String?): Result<LauncherState> {
+        synchronized(lock) {
+            if (!snapshot.storeReady) return Result.failure(IllegalStateException("Store not ready"))
+        }
+        val res = stateStore.mutateSync { cur ->
+            val nextOverrides = cur.appCategoryOverrides.toMutableMap()
+            if (targetCategoryId == null) nextOverrides.remove(appStableKey)
+            else nextOverrides[appStableKey] = targetCategoryId
+            cur.copy(appCategoryOverrides = nextOverrides)
+        }
+        res.fold(
+            onSuccess = { saved ->
+                publish(snapshot.copy(state = saved, statusIsError = false, statusMessage = "Categoría actualizada"))
+            },
+            onFailure = { err ->
+                publish(snapshot.copy(statusIsError = true, statusMessage = "Error al mover app: ${err.message}"))
+            }
+        )
+        return res
+    }
+
     fun saveOrganizerSync(
         categories: List<dev.launcherd.core.persistence.AppCategory>,
-        overrides: Map<String, String>
+        overrides: Map<String, String>,
+        categoriesInitialized: Boolean = true
     ): Result<LauncherState> {
         synchronized(lock) {
             if (!snapshot.storeReady) return Result.failure(IllegalStateException("Store not ready"))
         }
         val res = stateStore.mutateSync { cur ->
-            cur.copy(categories = categories, appCategoryOverrides = overrides)
+            cur.copy(
+                categories = categories,
+                categoriesInitialized = categoriesInitialized,
+                appCategoryOverrides = overrides
+            )
         }
         res.fold(
             onSuccess = { saved ->
@@ -471,11 +497,13 @@ class WidgetTransactionCoordinator(
         return res
     }
 
-    fun saveGesturesSync(gestures: dev.launcherd.core.persistence.GestureConfig): Result<LauncherState> {
+    fun updateGestureSync(
+        transform: (dev.launcherd.core.persistence.GestureConfig) -> dev.launcherd.core.persistence.GestureConfig
+    ): Result<LauncherState> {
         synchronized(lock) {
             if (!snapshot.storeReady) return Result.failure(IllegalStateException("Store not ready"))
         }
-        val res = stateStore.mutateSync { cur -> cur.copy(gestures = gestures) }
+        val res = stateStore.mutateSync { cur -> cur.copy(gestures = transform(cur.gestures)) }
         res.fold(
             onSuccess = { saved ->
                 publish(snapshot.copy(state = saved, statusIsError = false, statusMessage = "Gestos guardados"))

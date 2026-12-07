@@ -108,10 +108,36 @@ class L04OrganizerSearchGesturesTest {
         assertTrue(calcRes.any { it is SearchResultItem.WebSearchAction })
         assertTrue(calcRes.any { it is SearchResultItem.AssistPendingAction })
 
-        // Warm latency check over 222 apps (budget <= 100ms)
-        val startNs = System.nanoTime()
-        repeat(10) { SearchEngine.search("Synthetic App 180", apps, cats) }
-        val avgMs = (System.nanoTime() - startNs) / 10_000_000.0
-        assertTrue("Expected search avg < 100ms over 222 apps, got ${avgMs}ms", avgMs < 100.0)
+        // Warm latency check over 222 apps (50 queries, p95 <= 100ms)
+        val timesMs = (1..50).map { qIdx ->
+            val t0 = System.nanoTime()
+            SearchEngine.search("Synthetic App ${qIdx * 4}", apps, cats)
+            (System.nanoTime() - t0) / 1_000_000.0
+        }.sorted()
+        val p95Ms = timesMs[47]
+        assertTrue("Expected search p95 < 100ms over 222 apps, got ${p95Ms}ms", p95Ms < 100.0)
+
+        // Compact normalization ("miapp" matches "Mi App")
+        val compactRes = SearchEngine.search("miapp", listOf(AppEntry("Mi App", "com.mi.app", ".Main", 0L)), cats)
+        assertTrue(compactRes.any { it is SearchResultItem.AppResult && it.entry.label == "Mi App" })
+    }
+
+    @Test
+    fun r1aExplicitlyEmptyCategoriesReservedIdsAndTinyCalculatorFormat() {
+        val store = AtomicStateStore(tmp.root)
+        // Reserved IDs rejected
+        assertTrue(store.mutateSync { it.copy(categories = listOf(AppCategory("all", "All"))) }.isFailure)
+        assertTrue(store.mutateSync { it.copy(categories = listOf(AppCategory("uncategorized", "U"))) }.isFailure)
+
+        // Explicitly empty categories stay empty (do NOT auto-recreate defaults)
+        assertTrue(store.mutateSync { it.copy(categories = emptyList(), categoriesInitialized = true) }.isSuccess)
+        val loaded = (store.loadSync() as LoadOutcome.Loaded).state
+        assertTrue(loaded.categoriesInitialized)
+        assertTrue(AppOrganizerEngine.effectiveCategories(loaded.categories, loaded.categoriesInitialized).isEmpty())
+
+        // Tiny non-zero calculator result does not format as misleading "0"
+        val tiny = SafeCalculator.evaluate("1 / 100000")!!
+        val fmt = SafeCalculator.formatResult(tiny)
+        assertTrue("Expected non-zero indicator for 1/100000, got $fmt", fmt != "0" && fmt.contains("e-05"))
     }
 }
