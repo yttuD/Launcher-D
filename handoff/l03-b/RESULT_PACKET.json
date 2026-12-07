@@ -1,0 +1,45 @@
+{
+  "lot": "L03-B",
+  "branch": "feature/l03-b-functional-home",
+  "base_sha": "cbde429a28c22b16a73240d9c731c7fce951bb99",
+  "b0_checkpoint_sha": "d9fdc15b325cc200c6834805f697a1e9d088f93f",
+  "head_sha": "bf76a2c858df37bb06f02e3987ffd873a4c5778b",
+  "executor": "Antigravity",
+  "model": "Gemini 4 Neon (Low)",
+  "subtests": {
+    "B00_pr4_merge_and_branch": "PASS",
+    "B0_mandatory_entry_gate_checkpoint_13_of_13": "PASS",
+    "B1_functional_orca_home_schema_v2_15_of_15_junit": "PASS",
+    "B2_strict_lint_and_exp_r8_plus_stable_unsigned": "PASS",
+    "B2_moto_g20_r8_cold_505ms_pss_40_22mib": "PASS",
+    "B2_moto_g20_r8_gfxinfo_proxy_94_93pct_p95_16ms": "NEAR_GATE",
+    "B2_fresh_api35_emulator_and_native_screenshots": "NOT_RUN"
+  },
+  "metrics_moto_g20_r8": {
+    "apk_size_mib": 1.54,
+    "first_install_cold_ms": 3615,
+    "process_cold_median_ms": 505,
+    "pss_idle_30s_mib": 40.22,
+    "gfxinfo_frames": 434,
+    "gfxinfo_non_janky_pct": 94.93,
+    "gfxinfo_p90_ms": 9,
+    "gfxinfo_p95_ms": 16
+  },
+  "evidence_paths": [
+    "specs/004-functional-home/b0-checkpoint.md",
+    "specs/004-functional-home/spec.md",
+    "specs/004-functional-home/plan.md",
+    "specs/004-functional-home/tasks.md",
+    "specs/004-functional-home/requirements-traceability.md",
+    "specs/004-functional-home/benchmark-results.md",
+    "specs/004-functional-home/qa-report.md",
+    "specs/004-functional-home/security-cost.md",
+    "specs/004-functional-home/evidence/b2-moto-g20-benchmark.txt",
+    "app/src/main/java/dev/launcherd/ui/LauncherRoot.kt",
+    "app/src/test/java/dev/launcherd/FavoritesAndLayoutTest.kt"
+  ],
+  "blockers": [
+    "Fresh API 35 emulator UIAutomator run & native screenshots remain NOT_RUN (honestly reported; awaiting Judge disposition)",
+    "ChatGPT Judge final verdict on PR #5 required before merging L03-B or authorizing L04"
+  ]
+}
