@@ -1,0 +1,43 @@
+{
+  "lot": "L04",
+  "branch": "feature/l04-organizer-search",
+  "pr5_merge_sha": "b4ef0b12e28e8afcfa2c01aaec68c85fd14bebbf",
+  "evidence_sha": "2fb7a319c387c4304cbb90d76b0a45a09eb9b157",
+  "cost_usd": 0,
+  "moto_g35_touched": false,
+  "apk_hashes_sha256": {
+    "experimental_release": "45ecb458193141ee79c3670bc7d474bd4975f0568bb8e987f53aa30cb2905b6d",
+    "stable_release_unsigned": "c7baf9a48dbf9f01e0531295421dcec3f621dba1d239bfb4d237d04903f201d0"
+  },
+  "tests": {
+    "jvm_unit_experimental_debug": { "passed": 32, "failed": 0, "skipped": 0 },
+    "jvm_unit_stable_debug": { "passed": 32, "failed": 0, "skipped": 0 },
+    "android_instrumented_api35_emulator": { "passed": 4, "failed": 0, "skipped": 0, "device": "launcher_d_api35 (API 35)" },
+    "strict_lint": { "experimentalDebug": "PASS", "stableRelease": "PASS" }
+  },
+  "moto_g20_r8_regression_fresh_l04": {
+    "apk_sha256": "45ecb458193141ee79c3670bc7d474bd4975f0568bb8e987f53aa30cb2905b6d",
+    "install_status": "Performing Streamed Install Success",
+    "cold_start_first_ms": 2856,
+    "cold_start_ms_runs": [2856, 467, 386, 402, 465],
+    "cold_start_median_ms": 465,
+    "pss_30s_kb": 45072,
+    "pss_30s_mib": 44.02,
+    "pss_post_cycles_15s_rest_kb": 52931,
+    "pss_post_cycles_15s_rest_mib": 51.69,
+    "gfxinfo_total_frames": 316,
+    "gfxinfo_janky_frames": 17,
+    "gfxinfo_non_jank_pct": 94.62,
+    "gfxinfo_p95_ms": 16,
+    "stock_home_verified": "com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher"
+  },
+  "screenshots": [
+    "specs/005-organizer-search/evidence/screenshots/api35-l04-organizer.png",
+    "specs/005-organizer-search/evidence/screenshots/api35-l04-search.png"
+  ],
+  "deferred_gates": [
+    "L05: Interactive OS HOME/widget dialogs on API 35 emulator and real widget picker",
+    "L06: D·Assist official handoff",
+    "L07: D·Motion advanced choreography and real deadline/energy telemetry"
+  ]
+}
