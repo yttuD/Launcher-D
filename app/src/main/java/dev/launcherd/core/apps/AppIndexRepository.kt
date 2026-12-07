@@ -2,6 +2,7 @@ package dev.launcherd.core.apps
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -11,14 +12,20 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.LruCache
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 data class AppEntry(
     val label: String,
     val packageName: String,
     val className: String,
-    val userSerial: Long
+    val userSerial: Long,
+    val appCategory: Int = ApplicationInfo.CATEGORY_UNDEFINED
 ) {
     val stableKey: String get() = "$userSerial:$packageName/$className"
 }
@@ -30,9 +37,18 @@ class AppIndexRepository(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val executor = Executors.newSingleThreadExecutor()
-    private val iconExecutor = Executors.newFixedThreadPool(2)
+    // Bounded & coalesced icon decode executor (queue <= 32, DiscardOldestPolicy)
+    private val iconExecutor = ThreadPoolExecutor(
+        1,
+        2,
+        15L,
+        TimeUnit.SECONDS,
+        ArrayBlockingQueue(32),
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
+    private val inFlightIconKeys = ConcurrentHashMap.newKeySet<String>()
     private val refreshQueued = AtomicBoolean(false)
-    private val iconGeneration = java.util.concurrent.atomic.AtomicInteger(0)
+    private val iconGeneration = AtomicInteger(0)
     @Volatile private var active = true
 
     // Bounded <= 8 MiB icon bitmap cache keyed by stableKey + densityDpi
@@ -92,23 +108,29 @@ class AppIndexRepository(
             return
         }
         val capturedGen = iconGeneration.get()
+        if (!inFlightIconKeys.add(cacheKey)) return
         try {
             iconExecutor.execute {
-                if (!active || iconGeneration.get() != capturedGen) return@execute
-                val bmp = runCatching {
-                    val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
-                    val activities = launcherApps.getActivityList(entry.packageName, profile)
-                    val info = activities.firstOrNull { it.componentName.className == entry.className }
-                        ?: return@runCatching null
-                    val drawable = info.getBadgedIcon(densityDpi)
-                    drawableToBoundedBitmap(drawable, maxPx = 96)
-                }.getOrNull()
-                if (bmp != null && iconGeneration.get() == capturedGen) {
-                    iconCache.put(cacheKey, bmp)
+                try {
+                    if (!active || iconGeneration.get() != capturedGen) return@execute
+                    val bmp = runCatching {
+                        val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
+                        val activities = launcherApps.getActivityList(entry.packageName, profile)
+                        val info = activities.firstOrNull { it.componentName.className == entry.className }
+                            ?: return@runCatching null
+                        val drawable = info.getBadgedIcon(densityDpi)
+                        drawableToBoundedBitmap(drawable, maxPx = 96)
+                    }.getOrNull()
+                    if (bmp != null && iconGeneration.get() == capturedGen) {
+                        iconCache.put(cacheKey, bmp)
+                    }
+                    if (active && iconGeneration.get() == capturedGen) onLoaded(bmp)
+                } finally {
+                    inFlightIconKeys.remove(cacheKey)
                 }
-                if (active && iconGeneration.get() == capturedGen) onLoaded(bmp)
             }
         } catch (_: Exception) {
+            inFlightIconKeys.remove(cacheKey)
             onLoaded(null)
         }
     }
@@ -145,7 +167,8 @@ class AppIndexRepository(
                                 label = info.label?.toString() ?: info.componentName.packageName,
                                 packageName = info.componentName.packageName,
                                 className = info.componentName.className,
-                                userSerial = serial
+                                userSerial = serial,
+                                appCategory = info.applicationInfo.category
                             )
                         )
                     }

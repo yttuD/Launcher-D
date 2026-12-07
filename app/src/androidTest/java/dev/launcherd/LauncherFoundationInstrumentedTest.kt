@@ -28,9 +28,15 @@ class LauncherFoundationInstrumentedTest {
             device.pressBack()
             assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 
-            // Open Drawer and close via Back
+            // Open D·Organizer (Drawer) and close via Back
             device.findObject(By.desc("Cajón")).click()
-            assertNotNull(device.wait(Until.findObject(By.textContains("Cajón de apps")), 3000))
+            assertNotNull(device.wait(Until.findObject(By.textContains("D·Organizer")), 3000))
+            device.pressBack()
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
+
+            // Open D·Search and close via Back
+            device.findObject(By.desc("Buscar")).click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("D·Search")), 3000))
             device.pressBack()
             assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 

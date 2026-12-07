@@ -450,6 +450,43 @@ class WidgetTransactionCoordinator(
 
     fun retryReconcileSync(): CoordinatorSnapshot = loadAndReconcileSync()
 
+    fun saveOrganizerSync(
+        categories: List<dev.launcherd.core.persistence.AppCategory>,
+        overrides: Map<String, String>
+    ): Result<LauncherState> {
+        synchronized(lock) {
+            if (!snapshot.storeReady) return Result.failure(IllegalStateException("Store not ready"))
+        }
+        val res = stateStore.mutateSync { cur ->
+            cur.copy(categories = categories, appCategoryOverrides = overrides)
+        }
+        res.fold(
+            onSuccess = { saved ->
+                publish(snapshot.copy(state = saved, statusIsError = false, statusMessage = "Organizador guardado"))
+            },
+            onFailure = { err ->
+                publish(snapshot.copy(statusIsError = true, statusMessage = "Error al guardar organizador: ${err.message}"))
+            }
+        )
+        return res
+    }
+
+    fun saveGesturesSync(gestures: dev.launcherd.core.persistence.GestureConfig): Result<LauncherState> {
+        synchronized(lock) {
+            if (!snapshot.storeReady) return Result.failure(IllegalStateException("Store not ready"))
+        }
+        val res = stateStore.mutateSync { cur -> cur.copy(gestures = gestures) }
+        res.fold(
+            onSuccess = { saved ->
+                publish(snapshot.copy(state = saved, statusIsError = false, statusMessage = "Gestos guardados"))
+            },
+            onFailure = { err ->
+                publish(snapshot.copy(statusIsError = true, statusMessage = "Error al guardar gestos: ${err.message}"))
+            }
+        )
+        return res
+    }
+
     fun resizeHostedSync(widthDp: Int): CoordinatorSnapshot {
         synchronized(lock) {
             if (!snapshot.storeReady) return snapshot

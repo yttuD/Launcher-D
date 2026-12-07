@@ -18,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -41,8 +43,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.launcherd.core.apps.AppEntry
+import dev.launcherd.core.organizer.AppOrganizerEngine
+import dev.launcherd.core.persistence.AppCategory
 import dev.launcherd.core.persistence.DesktopPage
+import dev.launcherd.core.persistence.GestureAction
+import dev.launcherd.core.persistence.GestureConfig
 import dev.launcherd.core.persistence.LauncherState
+import dev.launcherd.core.search.SearchEngine
+import dev.launcherd.core.search.SearchResultItem
 import dev.launcherd.core.theme.ThemeTokens
 import kotlinx.coroutines.launch
 
@@ -197,6 +205,9 @@ fun LauncherRoot(
     favoriteKeys: List<String>,
     dockConfigured: Boolean,
     desktopPages: List<DesktopPage>,
+    categories: List<AppCategory>,
+    appCategoryOverrides: Map<String, String>,
+    gestures: GestureConfig,
     hostedWidgetId: Int,
     widgetHeightDp: Int,
     statusMessage: String,
@@ -205,11 +216,16 @@ fun LauncherRoot(
     isSaving: Boolean,
     reduceMotion: Boolean,
     showDrawer: Boolean,
+    showSearch: Boolean,
     editMode: Boolean,
     showExperimentalControls: Boolean,
     backHomeSignal: Int,
     onPageChanged: (Int) -> Unit,
     onToggleDrawer: (Boolean) -> Unit,
+    onToggleSearch: (Boolean) -> Unit,
+    onSaveOrganizer: (List<AppCategory>, Map<String, String>) -> Unit,
+    onSaveGestures: (GestureConfig) -> Unit,
+    onOpenWebSearch: (String) -> Unit,
     onToggleEditMode: (Boolean) -> Unit,
     onLoadAppIcon: (AppEntry, Int, (Bitmap?) -> Unit) -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
@@ -251,6 +267,21 @@ fun LauncherRoot(
         if (isSaving) return
         scope.launch {
             if (reduceMotion) pagerState.scrollToPage(target) else pagerState.animateScrollToPage(target)
+        }
+    }
+
+    val effectiveCats = remember(categories) { AppOrganizerEngine.effectiveCategories(categories) }
+    var selectedCategoryId by rememberSaveable { mutableStateOf(AppOrganizerEngine.CATEGORY_ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    fun executeGestureAction(action: GestureAction) {
+        when (action) {
+            GestureAction.NONE -> Unit
+            GestureAction.OPEN_DRAWER -> onToggleDrawer(true)
+            GestureAction.OPEN_SEARCH -> onToggleSearch(true)
+            GestureAction.GO_HOME -> navigateToPage(1)
+            GestureAction.GO_FEED -> navigateToPage(0)
+            GestureAction.GO_CONTROL -> navigateToPage(controlPageIndex)
         }
     }
 
@@ -336,7 +367,7 @@ fun LauncherRoot(
                                             accumulatedDrag += dragAmount
                                             if (accumulatedDrag <= -drawerDragThresholdPx) {
                                                 accumulatedDrag = 0f
-                                                onToggleDrawer(true)
+                                                executeGestureAction(gestures.swipeUpHome)
                                             }
                                         }
                                     }
@@ -646,6 +677,31 @@ fun LauncherRoot(
                             OrcaButton("Elegir como Launcher predeterminado", tokens, primary = true) { onRequestHomeRole() }
                             OrcaButton("Abrir ajustes de Inicio", tokens) { onOpenHomeSettings() }
 
+                            // L04-D: Configurable Gestures
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(tokens.surfaceElevated)
+                                    .border(1.dp, tokens.borderSubtle, RoundedCornerShape(14.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                BasicText("Gestos en D·Home", style = titleStyle)
+                                BasicText("Deslizar arriba: ${gestures.swipeUpHome.name}", style = mutedStyle)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf(
+                                        GestureAction.OPEN_DRAWER to "Cajón",
+                                        GestureAction.OPEN_SEARCH to "Buscar",
+                                        GestureAction.NONE to "Desactivar"
+                                    ).forEach { (act, lbl) ->
+                                        OrcaButton(lbl, tokens, primary = gestures.swipeUpHome == act, isSelected = gestures.swipeUpHome == act) {
+                                            onSaveGestures(gestures.copy(swipeUpHome = act))
+                                        }
+                                    }
+                                }
+                            }
+
                             if (showExperimentalControls) {
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OrcaButton(
@@ -794,6 +850,9 @@ fun LauncherRoot(
                 OrcaButton("Cajón", tokens, primary = showDrawer, enabled = !isSaving, isSelected = showDrawer) {
                     onToggleDrawer(!showDrawer)
                 }
+                OrcaButton("Buscar", tokens, primary = showSearch, enabled = !isSaving, isSelected = showSearch) {
+                    onToggleSearch(!showSearch)
+                }
                 OrcaButton(
                     "Control",
                     tokens,
@@ -806,8 +865,11 @@ fun LauncherRoot(
             }
         }
 
-        // App Drawer Overlay with REAL APP ICONS
+        // L04-B: D·Organizer (App Drawer Overlay with Categories & REAL APP ICONS)
         if (showDrawer) {
+            val filteredApps = remember(apps, selectedCategoryId, effectiveCats, appCategoryOverrides) {
+                AppOrganizerEngine.filterApps(apps, selectedCategoryId, effectiveCats, appCategoryOverrides)
+            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -820,14 +882,46 @@ fun LauncherRoot(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BasicText("Cajón de apps (${apps.size})", style = titleStyle)
-                    OrcaButton("Cerrar", tokens, primary = true) { onToggleDrawer(false) }
+                    BasicText("D·Organizer (${filteredApps.size})", style = titleStyle)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OrcaButton("Buscar", tokens) {
+                            onToggleDrawer(false)
+                            onToggleSearch(true)
+                        }
+                        OrcaButton("Cerrar", tokens, primary = true) { onToggleDrawer(false) }
+                    }
+                }
+                // Category filter chips
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OrcaButton(
+                        "Todas",
+                        tokens,
+                        primary = selectedCategoryId == AppOrganizerEngine.CATEGORY_ALL,
+                        isSelected = selectedCategoryId == AppOrganizerEngine.CATEGORY_ALL
+                    ) { selectedCategoryId = AppOrganizerEngine.CATEGORY_ALL }
+                    OrcaButton(
+                        "Sin clasificar",
+                        tokens,
+                        primary = selectedCategoryId == AppOrganizerEngine.CATEGORY_UNCATEGORIZED,
+                        isSelected = selectedCategoryId == AppOrganizerEngine.CATEGORY_UNCATEGORIZED
+                    ) { selectedCategoryId = AppOrganizerEngine.CATEGORY_UNCATEGORIZED }
+                    for (cat in effectiveCats) {
+                        OrcaButton(
+                            cat.name,
+                            tokens,
+                            primary = selectedCategoryId == cat.id,
+                            isSelected = selectedCategoryId == cat.id
+                        ) { selectedCategoryId = cat.id }
+                    }
                 }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(apps, key = { it.stableKey }) { entry ->
+                    items(filteredApps, key = { it.stableKey }) { entry ->
                         val expectedKey = entry.stableKey
                         var bmp by remember(expectedKey, densityDpi, appsVersion) { mutableStateOf<Bitmap?>(null) }
                         LaunchedEffect(expectedKey, densityDpi, appsVersion) {
@@ -835,6 +929,8 @@ fun LauncherRoot(
                                 if (entry.stableKey == expectedKey) bmp = loaded
                             }
                         }
+                        val currentCatId = AppOrganizerEngine.resolveCategoryId(entry, effectiveCats, appCategoryOverrides)
+                        val currentCatName = effectiveCats.firstOrNull { it.id == currentCatId }?.name ?: "Sin clasificar"
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -848,7 +944,7 @@ fun LauncherRoot(
                                 }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             val icon = bmp
                             if (icon != null) {
@@ -876,7 +972,121 @@ fun LauncherRoot(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 BasicText(entry.label, style = bodyStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                BasicText(entry.packageName, style = mutedStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                BasicText(currentCatName, style = mutedStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OrcaButton("Mover", tokens, a11yLabel = "Mover ${entry.label} de categoría") {
+                                val allIds = effectiveCats.map { it.id } + AppOrganizerEngine.CATEGORY_UNCATEGORIZED
+                                val nextIdx = (allIds.indexOf(currentCatId) + 1) % allIds.size
+                                val nextOverrides = appCategoryOverrides.toMutableMap().apply {
+                                    put(entry.stableKey, allIds[nextIdx])
+                                }
+                                onSaveOrganizer(effectiveCats, nextOverrides)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // L04-C: D·Search Overlay (Instant local search + SafeCalculator + explicit Google action)
+        if (showSearch) {
+            val searchResults = remember(searchQuery, apps, effectiveCats) {
+                SearchEngine.search(searchQuery, apps, effectiveCats)
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(tokens.bgPrimary)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BasicText("D·Search", style = titleStyle)
+                    OrcaButton("Cerrar", tokens, primary = true) { onToggleSearch(false) }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tokens.surfaceElevated)
+                        .border(1.dp, tokens.accentPrimary, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { if (it.length <= 64) searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = tokens.textPrimary, fontSize = 15.sp),
+                        cursorBrush = SolidColor(tokens.accentPrimary),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = "Campo de búsqueda" },
+                        decorationBox = { inner ->
+                            if (searchQuery.isEmpty()) {
+                                BasicText("Buscar apps, categorías o calcular (ej. 12*4)...", style = mutedStyle)
+                            }
+                            inner()
+                        }
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        OrcaButton("Limpiar", tokens) { searchQuery = "" }
+                    }
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(searchResults, key = { it.id }) { item ->
+                        when (item) {
+                            is SearchResultItem.CalculatorResult -> {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(tokens.surfaceElevated)
+                                        .border(1.dp, tokens.accentPrimary, RoundedCornerShape(12.dp))
+                                        .padding(12.dp)
+                                ) {
+                                    BasicText("= ${item.formatted} (${item.expression})", style = titleStyle)
+                                }
+                            }
+                            is SearchResultItem.AppResult -> {
+                                OrcaButton(item.entry.label, tokens) {
+                                    onToggleSearch(false)
+                                    onLaunchApp(item.entry)
+                                }
+                            }
+                            is SearchResultItem.CategoryResult -> {
+                                OrcaButton("Categoría: ${item.category.name}", tokens) {
+                                    selectedCategoryId = item.category.id
+                                    onToggleSearch(false)
+                                    onToggleDrawer(true)
+                                }
+                            }
+                            is SearchResultItem.ActionResult -> {
+                                OrcaButton("Acción: ${item.label}", tokens) {
+                                    onToggleSearch(false)
+                                    when (item.actionId) {
+                                        "edit_home" -> { navigateToPage(1); onToggleEditMode(true) }
+                                        "open_gestures" -> navigateToPage(controlPageIndex)
+                                        "open_drawer" -> onToggleDrawer(true)
+                                        "open_home_settings" -> onOpenHomeSettings()
+                                    }
+                                }
+                            }
+                            is SearchResultItem.WebSearchAction -> {
+                                OrcaButton("Buscar en Google: \"${item.query}\"", tokens, primary = true) {
+                                    onOpenWebSearch(item.query)
+                                }
+                            }
+                            is SearchResultItem.AssistPendingAction -> {
+                                BasicText("D·Assist (Pendiente L06) — sin envío automático", style = mutedStyle)
                             }
                         }
                     }
