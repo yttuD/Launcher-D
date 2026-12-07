@@ -1,0 +1,31 @@
+﻿{
+    "lot":  "L03-A-R3",
+    "branch":  "feature/l03-a-native-foundation",
+    "head_sha":  "4bfaeb38275d84c5ba7b339c45c88805ac5f6996",
+    "executor":  "Antigravity",
+    "model":  "Gemini 4 Neon (Low)",
+    "subtests":  {
+                     "C1_atomic_move_future_backup_init_gate_11_of_11_junit":  "PASS",
+                     "C3_verification_metadata_lockfile_sbom_strict_lint_stable_unsigned":  "PASS",
+                     "C2_moto_g20_r8_regression_cold_414ms_pss_40mib_95_41pct":  "PASS",
+                     "C2_moto_g20_r2_owner_home_widget_process_death_retained":  "PASS",
+                     "C2_api35_emulator_interactive_system_dialogs":  "NOT_RUN"
+                 },
+    "evidence_paths":  [
+                           "gradle/verification-metadata.xml",
+                           "app/gradle.lockfile",
+                           "app/src/main/java/dev/launcherd/core/persistence/AtomicStateStore.kt",
+                           "app/src/main/java/dev/launcherd/MainActivity.kt",
+                           "app/src/test/java/dev/launcherd/AtomicStateStoreTest.kt",
+                           "specs/003-native-foundation/qa-report.md",
+                           "specs/003-native-foundation/security-cost.md",
+                           "specs/003-native-foundation/evidence/c3-sbom.json",
+                           "specs/003-native-foundation/evidence/r3-g20-regression.txt",
+                           "specs/003-native-foundation/evidence/r2-g20-interactive-home-widget.txt"
+                       ],
+    "blockers":  [
+                     "API 35 emulator interactive system dialogs remain NOT_RUN (physical Moto G20 path accepted in R2; awaiting Judge disposition)",
+                     "ChatGPT Judge final verdict on PR #4 required before merging L03-A or authorizing L03-B"
+                 ],
+    "base_sha":  "7d6e6a09f0b5efe906fc5cf8f5426c15efed6038"
+}

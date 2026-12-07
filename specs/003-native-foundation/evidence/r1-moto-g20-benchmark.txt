@@ -1,0 +1,15 @@
+# R1-06 Sanitized Physical Moto G20 Benchmark — Corrected L03-A-R1 R8 App (2026-12-06)
+# Device: moto g(20) | Android 11 / API 30 | arm64-v8a | 60 Hz (90 Hz supported, unaltered)
+# Battery: 63% (discharging, status=3) | Temp: 27.9 C (279)
+# Build: dev.launcherd.experimental R8 release (non-prod)
+# APK: 1,582,992 bytes (1.51 MiB) | SHA256=F26422AEF55C822052D2268CC3FD750F8BF5A4CF95C73AEAF7F4B7EB0FF0586A
+
+first_install_cold (Run #0): 2871 ms
+process_cold_runs (5x): 424 ms, 358 ms, 345 ms, 326 ms, 348 ms | MEDIAN=348 ms
+pss_30s_runs (5x independent): 39516, 38424, 38541, 35745, 38432 KiB | MEDIAN=38432 KiB (37.53 MiB) | MAX=38.59 MiB
+pss_120s_samples (5x settled): 41561, 41512, 41511, 41508, 41507 KiB | MEDIAN=41511 KiB (40.54 MiB) | MAX=40.59 MiB
+cpu_idle_check: 0% active CPU (process idle)
+gfxinfo_after_swipes: Total frames rendered=433 | Janky frames=23 (5.31% jank, 94.69% non-janky) | p90=9 ms | p95=17 ms
+pss_post_nav: TOTAL PSS=46369 KiB (45.28 MiB) | RSS=163428 KiB | SWAP PSS=320 KiB
+Uninstall: Success
+stock_home_after=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)
