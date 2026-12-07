@@ -43,7 +43,8 @@ class MainActivity : ComponentActivity() {
 
     private val launcherState = mutableStateOf(LauncherState())
     private val appsState = mutableStateOf<List<AppEntry>>(emptyList())
-    private val statusState = mutableStateOf("Listo (L03-A-R2)")
+    private val statusState = mutableStateOf("Inicializando...")
+    private val storeReadyState = mutableStateOf(false)
     private val showDrawerState = mutableStateOf(false)
     private val currentPageState = mutableIntStateOf(1)
     private val backHomeSignalState = mutableIntStateOf(0)
@@ -112,6 +113,9 @@ class MainActivity : ComponentActivity() {
                 is LoadOutcome.UnsupportedFutureSchema -> runOnUiThread {
                     if (!isDestroyed) statusState.value = "Esquema v${outcome.foundVersion} no soportado (solo lectura)"
                 }
+                is LoadOutcome.IoError -> runOnUiThread {
+                    if (!isDestroyed) statusState.value = "Error de lectura: ${outcome.message}"
+                }
                 is LoadOutcome.Loaded -> {
                     val hasActiveTx = activeTxWidgetId != LauncherState.INVALID_WIDGET_ID &&
                         activeTxWidgetId == outcome.state.pendingWidgetId
@@ -127,10 +131,11 @@ class MainActivity : ComponentActivity() {
                                 if (isDestroyed) return@runOnUiThread
                                 res.onSuccess { saved ->
                                     launcherState.value = saved
+                                    storeReadyState.value = true
                                     for (orphanId in reconciled.ownedOrphanIdsToDelete) {
                                         runCatching { widgetHost.deleteAppWidgetId(orphanId) }
                                     }
-                                    if (outcome.recoveredFromBackup) statusState.value = "Estado recuperado desde respaldo"
+                                    statusState.value = if (outcome.recoveredFromBackup) "Estado recuperado desde respaldo" else "Listo (L03-A-R3)"
                                 }.onFailure {
                                     launcherState.value = outcome.state
                                     statusState.value = "Error al reconciliar estado"
@@ -141,10 +146,11 @@ class MainActivity : ComponentActivity() {
                         runOnUiThread {
                             if (isDestroyed) return@runOnUiThread
                             launcherState.value = reconciled.nextState
+                            storeReadyState.value = true
                             for (orphanId in reconciled.ownedOrphanIdsToDelete) {
                                 runCatching { widgetHost.deleteAppWidgetId(orphanId) }
                             }
-                            if (outcome.recoveredFromBackup) statusState.value = "Estado recuperado desde respaldo"
+                            statusState.value = if (outcome.recoveredFromBackup) "Estado recuperado desde respaldo" else "Listo (L03-A-R3)"
                         }
                     }
                 }
@@ -258,7 +264,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startSyntheticWidgetBind() {
-        if (!BuildConfig.IS_EXPERIMENTAL) return
+        if (!BuildConfig.IS_EXPERIMENTAL || !storeReadyState.value) return
         if (activeTxWidgetId != LauncherState.INVALID_WIDGET_ID ||
             launcherState.value.pendingWidgetId != LauncherState.INVALID_WIDGET_ID
         ) {
@@ -331,6 +337,10 @@ class MainActivity : ComponentActivity() {
             onError = {
                 activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
                 runCatching { widgetHost.deleteAppWidgetId(newId) }
+                // Clear pending state so subsequent binds are never blocked
+                stateStore.mutateAsync({
+                    it.copy(pendingWidgetId = LauncherState.INVALID_WIDGET_ID, pendingPhase = PendingWidgetPhase.NONE, pendingProvider = "")
+                }) {}
             }
         ) { saved ->
             activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
@@ -365,6 +375,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun resizeHostedWidget() {
+        if (!storeReadyState.value || activeTxWidgetId != LauncherState.INVALID_WIDGET_ID) return
         val id = launcherState.value.hostedWidgetId
         if (id == LauncherState.INVALID_WIDGET_ID) return
         val nextH = if (launcherState.value.widgetHeightDp <= 120) 200 else 120
@@ -386,6 +397,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun removeHostedWidget() {
+        if (!storeReadyState.value || activeTxWidgetId != LauncherState.INVALID_WIDGET_ID) return
         val id = launcherState.value.hostedWidgetId
         if (id == LauncherState.INVALID_WIDGET_ID) return
         mutateDurable(transform = { it.copy(hostedWidgetId = LauncherState.INVALID_WIDGET_ID) }) {

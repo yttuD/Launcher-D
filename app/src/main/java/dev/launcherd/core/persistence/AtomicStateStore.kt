@@ -1,8 +1,10 @@
 package dev.launcherd.core.persistence
 
-import androidx.core.util.AtomicFile
 import java.io.File
+import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
@@ -20,39 +22,44 @@ data class LauncherState(
     companion object {
         const val CURRENT_SCHEMA_VERSION = 1
         const val INVALID_WIDGET_ID = -1
+        const val MAX_FILE_BYTES = 64 * 1024L
     }
 }
 
 sealed class LoadOutcome {
     data class Loaded(val state: LauncherState, val recoveredFromBackup: Boolean = false) : LoadOutcome()
     data class UnsupportedFutureSchema(val foundVersion: Int) : LoadOutcome()
+    data class IoError(val message: String) : LoadOutcome()
 }
 
 /**
- * Process-scoped single-writer transactional state store backed by AndroidX AtomicFile
- * (no destructive delete-before-rename or non-atomic copyTo fallback).
- * Protects unsupported future schemas in BOTH primary and backup files.
+ * Process-scoped single-writer atomic state store.
+ * Stages writes in the same directory, fsyncs, and replaces via Files.move(ATOMIC_MOVE, REPLACE_EXISTING).
+ * Fails closed if ATOMIC_MOVE is unsupported or if either primary OR backup contains a newer schema version.
  */
 class AtomicStateStore(private val baseDir: File) {
-    private val primaryAtomic = AtomicFile(File(baseDir, "launcher_state.dat"))
-    private val backupAtomic = AtomicFile(File(baseDir, "launcher_state.lkg.dat"))
+    private val primaryFile = File(baseDir, "launcher_state.dat")
+    private val backupFile = File(baseDir, "launcher_state.lkg.dat")
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private var cachedState: LauncherState? = null
 
     @Synchronized
     fun loadSync(): LoadOutcome {
-        val p = parseAndVerify(primaryAtomic)
-        val b = parseAndVerify(backupAtomic)
+        val p = parseAndVerify(primaryFile)
+        val b = parseAndVerify(backupFile)
+        // Protect unsupported future schema in EITHER primary OR backup (read-only mode)
         if (p is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(p.version)
+        if (b is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(b.version)
         if (p is ParseResult.Ok) {
             cachedState = p.state
             return LoadOutcome.Loaded(p.state, recoveredFromBackup = false)
         }
-        if (b is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(b.version)
         if (b is ParseResult.Ok) {
             cachedState = b.state
             return LoadOutcome.Loaded(b.state, recoveredFromBackup = true)
         }
+        if (p is ParseResult.IoFailure) return LoadOutcome.IoError(p.reason)
+        if (b is ParseResult.IoFailure) return LoadOutcome.IoError(b.reason)
         val def = LauncherState()
         cachedState = def
         return LoadOutcome.Loaded(def, recoveredFromBackup = false)
@@ -60,8 +67,8 @@ class AtomicStateStore(private val baseDir: File) {
 
     @Synchronized
     fun mutateSync(transform: (LauncherState) -> LauncherState): Result<LauncherState> = runCatching {
-        val p = parseAndVerify(primaryAtomic)
-        val b = parseAndVerify(backupAtomic)
+        val p = parseAndVerify(primaryFile)
+        val b = parseAndVerify(backupFile)
         if (p is ParseResult.FutureSchema || b is ParseResult.FutureSchema) {
             throw IllegalStateException("Refusing to overwrite unsupported future schema")
         }
@@ -75,12 +82,10 @@ class AtomicStateStore(private val baseDir: File) {
             throw IllegalArgumentException("Invalid schemaVersion: ${next.schemaVersion}")
         }
         baseDir.mkdirs()
-
-        // Atomically snapshot current valid primary to backup before writing new primary
         if (p is ParseResult.Ok) {
-            writeAtomic(backupAtomic, envelopeFor(p.state))
+            writeAtomic(backupFile, envelopeFor(p.state))
         }
-        writeAtomic(primaryAtomic, envelopeFor(next))
+        writeAtomic(primaryFile, envelopeFor(next))
         cachedState = next
         next
     }
@@ -96,18 +101,19 @@ class AtomicStateStore(private val baseDir: File) {
         ioExecutor.execute { onResult(mutateSync(transform)) }
     }
 
-    private fun writeAtomic(target: AtomicFile, bytes: ByteArray) {
-        val tmp = File(target.baseFile.parentFile, target.baseFile.name + ".tmp")
+    private fun writeAtomic(target: File, bytes: ByteArray) {
+        val tmp = File(target.parentFile, target.name + ".tmp")
         try {
-            java.io.FileOutputStream(tmp).use { fos ->
+            FileOutputStream(tmp).use { fos ->
                 fos.write(bytes)
                 fos.flush()
                 fos.fd.sync()
             }
-            java.nio.file.Files.move(
+            Files.move(
                 tmp.toPath(),
-                target.baseFile.toPath(),
-                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING
             )
         } catch (e: Exception) {
             tmp.delete()
@@ -124,31 +130,34 @@ class AtomicStateStore(private val baseDir: File) {
     private sealed class ParseResult {
         data class Ok(val state: LauncherState) : ParseResult()
         data class FutureSchema(val version: Int) : ParseResult()
-        data object InvalidOrMissing : ParseResult()
+        data class IoFailure(val reason: String) : ParseResult()
+        data object MissingOrCorrupt : ParseResult()
     }
 
-    private fun parseAndVerify(target: AtomicFile): ParseResult {
-        val bytes = try {
-            target.readFully()
-        } catch (_: Exception) {
-            return ParseResult.InvalidOrMissing
+    private fun parseAndVerify(file: File): ParseResult {
+        if (!file.exists()) return ParseResult.MissingOrCorrupt
+        if (!file.isFile) return ParseResult.IoFailure("Not a regular file")
+        // Bound size BEFORE allocating memory
+        if (file.length() > LauncherState.MAX_FILE_BYTES) return ParseResult.MissingOrCorrupt
+        val text = try {
+            file.readText(StandardCharsets.UTF_8)
+        } catch (e: Exception) {
+            return ParseResult.IoFailure(e.message ?: "I/O read error")
         }
-        if (bytes.size > 64 * 1024) return ParseResult.InvalidOrMissing
-        val text = String(bytes, StandardCharsets.UTF_8)
         val nl = text.indexOf('\n')
-        if (nl <= 0) return ParseResult.InvalidOrMissing
+        if (nl <= 0) return ParseResult.MissingOrCorrupt
         val header = text.substring(0, nl).trim()
         val payload = text.substring(nl + 1)
-        if (!header.startsWith("sha256=")) return ParseResult.InvalidOrMissing
-        if (header.removePrefix("sha256=") != sha256Hex(payload)) return ParseResult.InvalidOrMissing
+        if (!header.startsWith("sha256=")) return ParseResult.MissingOrCorrupt
+        if (header.removePrefix("sha256=") != sha256Hex(payload)) return ParseResult.MissingOrCorrupt
 
         val map = mutableMapOf<String, String>()
         for (line in payload.lines()) {
             val eq = line.indexOf('=')
             if (eq > 0) map[line.substring(0, eq).trim()] = line.substring(eq + 1).trim()
         }
-        val version = map["schemaVersion"]?.toIntOrNull() ?: return ParseResult.InvalidOrMissing
-        if (version < 0) return ParseResult.InvalidOrMissing
+        val version = map["schemaVersion"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+        if (version < 0) return ParseResult.MissingOrCorrupt
         if (version > LauncherState.CURRENT_SCHEMA_VERSION) return ParseResult.FutureSchema(version)
 
         val theme = map["themeId"]?.takeIf { it in setOf("orca", "obsidian", "titanium") } ?: "orca"

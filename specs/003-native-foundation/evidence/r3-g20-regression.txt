@@ -1,0 +1,10 @@
+# C2/C3 Sanitized Targeted Moto G20 R8 Regression — L03-A-R3 (2026-12-07)
+# Device: moto g(20) | Android 11 / API 30 | arm64-v8a | 60 Hz | Battery: 57% (status=3) | Temp: 28.0 C
+# Build: dev.launcherd.experimental R8 (1.53 MiB, SHA256=1A425E54CEF08946665D65AB1EC8E66E1F84604F6030F17468643613EB1229A7)
+
+first_install_cold (Run #0): 2876 ms
+process_cold_runs (5x): 411 ms, 414 ms, 379 ms, 415 ms, 424 ms | MEDIAN=414 ms (<= 800 ms PASS)
+pss_idle_30s: TOTAL PSS=40978 KiB (40.02 MiB) | RSS=152824 KiB | SWAP PSS=418 KiB (<= 150 MiB PASS)
+gfxinfo_after_swipes: Total frames rendered=436 | Janky frames=20 (4.59% jank, 95.41% non-janky) | p90=9 ms | p95=16 ms
+Uninstall: Success
+stock_home_after=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)

@@ -74,6 +74,26 @@ class AtomicStateStoreTest {
         assertEquals(15, loaded.hostedWidgetId)
     }
 
+    @Test
+    fun futureBackupWithValidPrimaryStillFailsClosedReadOnly() {
+        val store = AtomicStateStore(tmp.root)
+        assertTrue(store.mutateSync { it.copy(themeId = "orca", hostedWidgetId = 3) }.isSuccess)
+        val futurePayload = "schemaVersion=99\nthemeId=orca\nhostedWidgetId=5\nwidgetHeightDp=120"
+        File(tmp.root, "launcher_state.lkg.dat").writeText("sha256=${sha256(futurePayload)}\n$futurePayload")
+        val outcome = store.loadSync()
+        assertTrue(outcome is LoadOutcome.UnsupportedFutureSchema)
+        assertTrue(store.mutateSync { it.copy(themeId = "obsidian") }.isFailure)
+    }
+
+    @Test
+    fun oversizedFileRejectedBeforeAllocation() {
+        val big = ByteArray(70 * 1024) { 'A'.code.toByte() }
+        File(tmp.root, "launcher_state.dat").writeBytes(big)
+        val store = AtomicStateStore(tmp.root)
+        val loaded = store.loadSync() as LoadOutcome.Loaded
+        assertEquals(LauncherState(), loaded.state)
+    }
+
     private fun sha256(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 }
