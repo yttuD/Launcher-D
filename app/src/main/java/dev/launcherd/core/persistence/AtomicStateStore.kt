@@ -17,12 +17,16 @@ data class LauncherState(
     val pendingWidgetId: Int = INVALID_WIDGET_ID,
     val pendingPhase: PendingWidgetPhase = PendingWidgetPhase.NONE,
     val pendingProvider: String = "",
-    val widgetHeightDp: Int = 120
+    val widgetHeightDp: Int = 120,
+    val favorites: List<String> = emptyList(),
+    val extraDesktopPages: Int = 0
 ) {
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 2
         const val INVALID_WIDGET_ID = -1
         const val MAX_FILE_BYTES = 64 * 1024L
+        const val MAX_FAVORITES = 8
+        const val MAX_EXTRA_PAGES = 3
     }
 }
 
@@ -94,6 +98,9 @@ class AtomicStateStore(private val baseDir: File) {
     private fun validateState(s: LauncherState) {
         require(s.schemaVersion == LauncherState.CURRENT_SCHEMA_VERSION) { "Invalid schemaVersion" }
         require(s.widgetHeightDp in 60..400) { "widgetHeightDp out of bounds" }
+        require(s.favorites.size <= LauncherState.MAX_FAVORITES) { "favorites exceeds max ${LauncherState.MAX_FAVORITES}" }
+        require(s.favorites.distinct().size == s.favorites.size) { "duplicate favorites not allowed" }
+        require(s.extraDesktopPages in 0..LauncherState.MAX_EXTRA_PAGES) { "extraDesktopPages out of bounds" }
         if (s.pendingWidgetId == LauncherState.INVALID_WIDGET_ID) {
             require(s.pendingPhase == PendingWidgetPhase.NONE) { "pendingPhase must be NONE when pendingWidgetId is INVALID" }
         }
@@ -180,6 +187,14 @@ class AtomicStateStore(private val baseDir: File) {
             ?: PendingWidgetPhase.NONE
         val provider = map["pendingProvider"] ?: ""
         val height = (map["widgetHeightDp"]?.toIntOrNull() ?: 120).coerceIn(60, 400)
+        // Migration v0/v1 -> v2 (adds favorites & extraDesktopPages)
+        val favs = if (version < 2) emptyList() else {
+            map["favorites"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+                ?.distinct()?.take(LauncherState.MAX_FAVORITES) ?: emptyList()
+        }
+        val extraPages = if (version < 2) 0 else {
+            (map["extraDesktopPages"]?.toIntOrNull() ?: 0).coerceIn(0, LauncherState.MAX_EXTRA_PAGES)
+        }
         return ParseResult.Ok(
             LauncherState(
                 schemaVersion = LauncherState.CURRENT_SCHEMA_VERSION,
@@ -188,7 +203,9 @@ class AtomicStateStore(private val baseDir: File) {
                 pendingWidgetId = pending,
                 pendingPhase = phase,
                 pendingProvider = provider,
-                widgetHeightDp = height
+                widgetHeightDp = height,
+                favorites = favs,
+                extraDesktopPages = extraPages
             )
         )
     }
@@ -200,7 +217,9 @@ class AtomicStateStore(private val baseDir: File) {
         append("pendingWidgetId=").append(s.pendingWidgetId).append('\n')
         append("pendingPhase=").append(s.pendingPhase.name).append('\n')
         append("pendingProvider=").append(s.pendingProvider).append('\n')
-        append("widgetHeightDp=").append(s.widgetHeightDp)
+        append("widgetHeightDp=").append(s.widgetHeightDp).append('\n')
+        append("favorites=").append(s.favorites.joinToString(",")).append('\n')
+        append("extraDesktopPages=").append(s.extraDesktopPages)
     }
 
     private fun sha256Hex(input: String): String {

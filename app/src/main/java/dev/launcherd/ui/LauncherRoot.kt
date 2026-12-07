@@ -2,9 +2,11 @@ package dev.launcherd.ui
 
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import dev.launcherd.core.apps.AppEntry
+import dev.launcherd.core.persistence.LauncherState
 import dev.launcherd.core.theme.ThemeTokens
 import kotlinx.coroutines.launch
 
@@ -65,13 +68,15 @@ private fun OrcaButton(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun LauncherRoot(
     tokens: ThemeTokens,
     timeText: String,
     dateText: String,
     apps: List<AppEntry>,
+    favoriteKeys: List<String>,
+    extraDesktopPages: Int,
     hostedWidgetId: Int,
     widgetHeightDp: Int,
     statusMessage: String,
@@ -81,6 +86,7 @@ fun LauncherRoot(
     onPageChanged: (Int) -> Unit,
     onToggleDrawer: (Boolean) -> Unit,
     onLaunchApp: (AppEntry) -> Unit,
+    onSaveLayout: (List<String>, Int) -> Unit,
     onRequestHomeRole: () -> Unit,
     onOpenHomeSettings: () -> Unit,
     onBindSyntheticWidget: () -> Unit,
@@ -89,13 +95,21 @@ fun LauncherRoot(
     onWidgetContainerWidthMeasured: (Int) -> Unit,
     createHostView: (Int) -> AppWidgetHostView
 ) {
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
+    // Pages: 0 = Feed, 1..(1+extraDesktopPages) = Home pages, last = Control
+    val totalPages = 3 + extraDesktopPages.coerceIn(0, LauncherState.MAX_EXTRA_PAGES)
+    val controlPageIndex = totalPages - 1
+    val pagerState = rememberPagerState(initialPage = 1, pageCount = { totalPages })
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
 
-    LaunchedEffect(pagerState.currentPage) {
-        onPageChanged(pagerState.currentPage)
-    }
+    var editMode by remember { mutableStateOf(false) }
+    var draftFavorites by remember(favoriteKeys, editMode) { mutableStateOf(favoriteKeys) }
+    var draftExtraPages by remember(extraDesktopPages, editMode) { mutableIntStateOf(extraDesktopPages) }
+    var showLabPanel by remember { mutableStateOf(false) }
+
+    val appsByKey = remember(apps) { apps.associateBy { it.stableKey } }
+
+    LaunchedEffect(pagerState.currentPage) { onPageChanged(pagerState.currentPage) }
     LaunchedEffect(backHomeSignal) {
         if (backHomeSignal > 0 && pagerState.currentPage != 1) {
             pagerState.scrollToPage(1)
@@ -113,7 +127,53 @@ fun LauncherRoot(
             .safeDrawingPadding()
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (showDrawer) {
+            if (editMode) {
+                // Atomic Edit Mode for Favorites & Extra Desktop Pages
+                Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("Editar D·Home (${draftFavorites.size}/${LauncherState.MAX_FAVORITES})", style = titleStyle)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OrcaButton("Cancelar", tokens) { editMode = false }
+                            OrcaButton("Guardar", tokens, primary = true) {
+                                onSaveLayout(draftFavorites, draftExtraPages)
+                                editMode = false
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        BasicText("Páginas extra: $draftExtraPages/${LauncherState.MAX_EXTRA_PAGES}", style = bodyStyle)
+                        OrcaButton("-", tokens) { if (draftExtraPages > 0) draftExtraPages-- }
+                        OrcaButton("+", tokens) { if (draftExtraPages < LauncherState.MAX_EXTRA_PAGES) draftExtraPages++ }
+                    }
+                    BasicText("Tocá una app para agregar o quitar del dock de favoritos:", style = mutedStyle)
+                    LazyColumn(modifier = Modifier.weight(1f)) {
+                        items(apps, key = { it.stableKey }) { app ->
+                            val isFav = app.stableKey in draftFavorites
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable {
+                                        draftFavorites = if (isFav) {
+                                            draftFavorites - app.stableKey
+                                        } else if (draftFavorites.size < LauncherState.MAX_FAVORITES) {
+                                            draftFavorites + app.stableKey
+                                        } else draftFavorites
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                BasicText(app.label, style = bodyStyle)
+                                BasicText(
+                                    if (isFav) "★ Favorito" else "Agregar",
+                                    style = TextStyle(color = if (isFav) tokens.accentPrimary else tokens.textSecondary, fontSize = 12.sp)
+                                )
+                            }
+                        }
+                    }
+                }
+            } else if (showDrawer) {
                 Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -147,11 +207,8 @@ fun LauncherRoot(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BasicText("D·Feed (Marcador L03-A)", style = titleStyle)
-                            BasicText(
-                                "Espacio reservado para lector RSS público en L06. Sin red en núcleo.",
-                                style = mutedStyle
-                            )
+                            BasicText("D·Feed (Marcador L06)", style = titleStyle)
+                            BasicText("Lector RSS público y acceso opcional a Discover en L06. Sin red en núcleo.", style = mutedStyle)
                         }
                         1 -> {
                             val homeScroll = rememberScrollState()
@@ -165,87 +222,161 @@ fun LauncherRoot(
                                             onDragStart = { dragAccum = 0f },
                                             onDragCancel = { dragAccum = 0f },
                                             onDragEnd = {
-                                                if (dragAccum < -90f && homeScroll.value == 0) {
-                                                    onToggleDrawer(true)
-                                                }
+                                                if (dragAccum < -90f && homeScroll.value == 0) onToggleDrawer(true)
                                                 dragAccum = 0f
                                             },
-                                            onVerticalDrag = { _, dragAmount ->
-                                                dragAccum += dragAmount
-                                            }
+                                            onVerticalDrag = { _, dragAmount -> dragAccum += dragAmount }
                                         )
                                     }
                                     .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                verticalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                BasicText(
-                                    timeText,
-                                    style = TextStyle(color = tokens.textPrimary, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                                )
-                                BasicText("$dateText · Orca · $statusMessage", style = mutedStyle)
-
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                // Clean Orca Hero Clock & Date
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
                                 ) {
-                                    OrcaButton("Rol HOME", tokens, primary = true, onClick = onRequestHomeRole)
-                                    OrcaButton("Ajustes HOME", tokens, onClick = onOpenHomeSettings)
-                                    OrcaButton("Cajón", tokens) { onToggleDrawer(true) }
-                                }
-
-                                if (showExperimentalControls) {
-                                    FlowRow(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        OrcaButton("Widget", tokens, onClick = onBindSyntheticWidget)
-                                        OrcaButton("Tamaño", tokens, onClick = onResizeWidget)
-                                        OrcaButton("Quitar", tokens, onClick = onRemoveWidget)
+                                    Column {
+                                        BasicText(
+                                            timeText,
+                                            style = TextStyle(color = tokens.textPrimary, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                                        )
+                                        BasicText("$dateText · Orca", style = mutedStyle)
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        OrcaButton("Editar", tokens) { editMode = true }
+                                        if (showExperimentalControls) {
+                                            OrcaButton("Lab", tokens, primary = showLabPanel) { showLabPanel = !showLabPanel }
+                                        }
                                     }
                                 }
 
+                                // Explicit L04 D·Search placeholder pill
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(widgetHeightDp.dp)
-                                        .onSizeChanged { size ->
-                                            val wDp = with(density) { size.width.toDp().value.toInt() }
-                                            if (wDp > 0) onWidgetContainerWidthMeasured(wDp)
-                                        }
-                                        .clip(RoundedCornerShape(16.dp))
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(24.dp))
                                         .background(tokens.surface)
-                                        .border(1.dp, tokens.borderSubtle, RoundedCornerShape(16.dp)),
-                                    contentAlignment = Alignment.Center
+                                        .border(1.dp, tokens.borderSubtle, RoundedCornerShape(24.dp))
+                                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    contentAlignment = Alignment.CenterStart
                                 ) {
-                                    if (hostedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                                        key(hostedWidgetId) {
-                                            AndroidView(
-                                                factory = { createHostView(hostedWidgetId) },
-                                                modifier = Modifier.fillMaxSize()
-                                            )
+                                    BasicText("D·Search · búsqueda local (pendiente L04)", style = mutedStyle)
+                                }
+
+                                // Optional Experimental Lab Diagnostics (hidden in ordinary UI and absent in Stable)
+                                if (showExperimentalControls && showLabPanel) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(tokens.surface)
+                                            .border(1.dp, tokens.borderSubtle, RoundedCornerShape(14.dp))
+                                            .padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        BasicText("Diagnóstico Experimental: $statusMessage", style = mutedStyle)
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            OrcaButton("Rol HOME", tokens, primary = true, onClick = onRequestHomeRole)
+                                            OrcaButton("Ajustes HOME", tokens, onClick = onOpenHomeSettings)
+                                            OrcaButton("Widget", tokens, onClick = onBindSyntheticWidget)
+                                            OrcaButton("Tamaño", tokens, onClick = onResizeWidget)
+                                            OrcaButton("Quitar", tokens, onClick = onRemoveWidget)
+                                        }
+                                    }
+                                }
+
+                                // Modular Widget Slot (shown when a widget is bound or Lab panel is open)
+                                if (hostedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID || showLabPanel) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(widgetHeightDp.dp)
+                                            .onSizeChanged { size ->
+                                                val wDp = with(density) { size.width.toDp().value.toInt() }
+                                                if (wDp > 0) onWidgetContainerWidthMeasured(wDp)
+                                            }
+                                            .clip(RoundedCornerShape(16.dp))
+                                            .background(tokens.surface)
+                                            .border(1.dp, tokens.borderSubtle, RoundedCornerShape(16.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (hostedWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                                            key(hostedWidgetId) {
+                                                AndroidView(
+                                                    factory = { createHostView(hostedWidgetId) },
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            }
+                                        } else {
+                                            BasicText("Sin widget vinculado", style = mutedStyle)
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.weight(1f, fill = true))
+
+                                // Real Orca Favorites Dock (long-press or Editar to customize)
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .combinedClickable(onClick = {}, onLongClick = { editMode = true }),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (favoriteKeys.isEmpty()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 56.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(tokens.surface)
+                                                .border(1.dp, tokens.borderSubtle, RoundedCornerShape(14.dp))
+                                                .clickable { editMode = true }
+                                                .padding(12.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            BasicText("Tocá Editar para agregar tus apps favoritas al dock", style = mutedStyle)
                                         }
                                     } else {
-                                        BasicText("Sin widget vinculado (host mínimo L03-A)", style = mutedStyle)
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            for (favKey in favoriteKeys) {
+                                                val entry = appsByKey[favKey]
+                                                if (entry != null) {
+                                                    OrcaButton(entry.label, tokens) { onLaunchApp(entry) }
+                                                } else {
+                                                    OrcaButton("No disponible", tokens) { editMode = true }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
-                        2 -> Column(
+                        controlPageIndex -> Column(
                             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BasicText("D·Control (Marcador L03-A)", style = titleStyle)
-                            BasicText(
-                                "Espacio reservado para estado del dispositivo en L06. Sin polling persistente.",
-                                style = mutedStyle
-                            )
+                            BasicText("D·Control (Marcador L06)", style = titleStyle)
+                            BasicText("Estado del dispositivo y atajos en L06. Sin polling persistente.", style = mutedStyle)
+                        }
+                        else -> Column(
+                            modifier = Modifier.fillMaxSize().padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BasicText("Escritorio · Página $page", style = titleStyle)
+                            BasicText("Página modular adicional. Administrable desde Editar.", style = mutedStyle)
                         }
                     }
                 }
             }
         }
 
-        // Accessible bottom navigation bar (FlowRow-safe at 200% scale)
+        // Accessible bottom navigation bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -254,20 +385,20 @@ fun LauncherRoot(
                 .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            val isFeed = !showDrawer && pagerState.currentPage == 0
-            val isHome = !showDrawer && pagerState.currentPage == 1
-            val isControl = !showDrawer && pagerState.currentPage == 2
+            val isFeed = !showDrawer && !editMode && pagerState.currentPage == 0
+            val isHome = !showDrawer && !editMode && pagerState.currentPage in 1 until controlPageIndex
+            val isControl = !showDrawer && !editMode && pagerState.currentPage == controlPageIndex
             OrcaButton("Feed", tokens, primary = isFeed, isSelected = isFeed) {
-                onToggleDrawer(false); scope.launch { pagerState.scrollToPage(0) }
+                editMode = false; onToggleDrawer(false); scope.launch { pagerState.scrollToPage(0) }
             }
             OrcaButton("Home", tokens, primary = isHome, isSelected = isHome) {
-                onToggleDrawer(false); scope.launch { pagerState.scrollToPage(1) }
+                editMode = false; onToggleDrawer(false); scope.launch { pagerState.scrollToPage(1) }
             }
             OrcaButton("Cajón", tokens, primary = showDrawer, isSelected = showDrawer) {
-                onToggleDrawer(!showDrawer)
+                editMode = false; onToggleDrawer(!showDrawer)
             }
             OrcaButton("Control", tokens, primary = isControl, isSelected = isControl) {
-                onToggleDrawer(false); scope.launch { pagerState.scrollToPage(2) }
+                editMode = false; onToggleDrawer(false); scope.launch { pagerState.scrollToPage(controlPageIndex) }
             }
         }
     }

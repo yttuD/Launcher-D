@@ -19,22 +19,22 @@ class LauncherFoundationInstrumentedTest {
     @Test
     fun launchesHomeNavigatesPagesOpensDrawerAndBackReturnsHome() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            assertNotNull(device.wait(Until.findObject(By.desc("Rol HOME")), 5000))
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 5000))
             // Navigate to Control via accessible button, then Back returns to Home
             device.findObject(By.desc("Control")).click()
             assertNotNull(device.wait(Until.findObject(By.textContains("D·Control")), 3000))
             device.pressBack()
-            assertNotNull(device.wait(Until.findObject(By.desc("Rol HOME")), 3000))
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 
             // Open Drawer and close via Back
             device.findObject(By.desc("Cajón")).click()
             assertNotNull(device.wait(Until.findObject(By.textContains("Cajón de apps")), 3000))
             device.pressBack()
-            assertNotNull(device.wait(Until.findObject(By.desc("Rol HOME")), 3000))
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
 
             // Verify recreation (rotation / config change) preserves activity cleanly
             scenario.recreate()
-            assertTrue(device.wait(Until.hasObject(By.desc("Rol HOME")), 5000))
+            assertTrue(device.wait(Until.hasObject(By.desc("Editar")), 5000))
         }
     }
 }

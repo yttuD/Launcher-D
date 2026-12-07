@@ -178,6 +178,8 @@ class MainActivity : ComponentActivity() {
                 timeText = timeTextState.value,
                 dateText = dateTextState.value,
                 apps = appsState.value,
+                favoriteKeys = st.favorites,
+                extraDesktopPages = st.extraDesktopPages,
                 hostedWidgetId = st.hostedWidgetId,
                 widgetHeightDp = st.widgetHeightDp,
                 statusMessage = statusState.value,
@@ -190,6 +192,13 @@ class MainActivity : ComponentActivity() {
                     appIndex.launch(entry).onFailure {
                         statusState.value = "App no disponible: ${entry.label}"
                         appIndex.requestRefresh()
+                    }
+                },
+                onSaveLayout = { newFavs, newExtraPages ->
+                    if (storeReadyState.value) {
+                        mutateDurable(transform = {
+                            it.copy(favorites = newFavs, extraDesktopPages = newExtraPages)
+                        }) { statusState.value = "Escritorio guardado" }
                     }
                 },
                 onRequestHomeRole = { requestHomeRole() },
