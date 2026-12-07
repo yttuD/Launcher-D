@@ -1,18 +1,16 @@
-# Handoff — TESTER (L03-A-R2 Focused Native Acceptance Closure)
+# Handoff — TESTER (L03-A-R3 Focused Technical Closure)
 
-- **Lot:** L03-A-R2 — Native Acceptance & Stability Closure
-- **Evidence Commit SHA Tested:** `0b4b07c5adc648056baa701781168a4258a7212b`
+- **Lot:** L03-A-R3 — Focused Technical Closure (C1–C3)
+- **Evidence Commit SHA Tested:** `4bfaeb38275d84c5ba7b339c45c88805ac5f6996`
 - **Execution Mode:** Same-agent separated Tester stage (distinct from independent ChatGPT Judge review)
 - **Date:** 2026-12-07
 
-## Totals by Type & Device
+## Case Matrix
 
-| Suite / Gate | Device / Mode | Status | Evidence |
+| Case | Device / Mode | Status | Evidence |
 |---|---|---|---|
-| JUnit Unit Tests (`AtomicStateStoreTest` 5/5 + `WidgetReconciliationTest` 4/4) | Local JVM (Automated) | **`PASS` (9/9)** | `gradlew testExperimentalDebugUnitTest` |
-| Strict Lint (`abortOnError=true`, `checkReleaseBuilds=true`) & `Stable` unsigned APK | Local Build (Automated) | **`PASS`** | `app/gradle.lockfile`, `app/build.gradle.kts` |
-| AndroidX UIAutomator (`LauncherFoundationInstrumentedTest`) | **API 35 Emulator** (Automated) | **`PASS` (1/1)** | `evidence/r1-api35-instrumentation.txt` |
-| AndroidX UIAutomator (`LauncherFoundationInstrumentedTest`) | **Moto G20 API 30** (Automated) | **`PASS` (1/1)** | `evidence/r1-g20-instrumentation.txt` |
-| Physical HOME role (deny/cancel -> grant -> return -> restore Motorola stock) | **Moto G20 API 30** (Owner-assisted + ADB) | **`PASS`** | `evidence/r2-g20-interactive-home-widget.txt` |
-| Physical Widget (bind deny/allow -> config cancel/confirm -> resize -> process death `4259->11091` & zero-orphan recovery) | **Moto G20 API 30** (Owner-assisted + ADB `dumpsys appwidget`) | **`PASS`** | `evidence/r2-g20-interactive-home-widget.txt` |
-| Provisional Performance Baseline (accepted per `JUDGE_L03_A_R1`) | **Moto G20 API 30** | **`PASS` (provisional)** | `evidence/r1-moto-g20-benchmark.txt` |
+| C1: `AtomicStateStoreTest` (7/7 incl. future backup + valid primary, oversized file) + `WidgetReconciliationTest` (4/4) | Local JVM | **`PASS` (11/11)** | `gradlew testExperimentalDebugUnitTest` |
+| C3: `gradle/verification-metadata.xml`, `app/gradle.lockfile`, `c3-sbom.json`, strict lint, `Stable` unsigned APK | Local Build | **`PASS`** | `gradle/verification-metadata.xml`, `c3-sbom.json` |
+| C2: Moto G20 R8 Regression (`414 ms` median cold, `40.02 MiB` 30s PSS, `436` frames `95.41%` non-janky, `p95=16 ms`, stock intact) | **Moto G20 API 30** | **`PASS`** | `evidence/r3-g20-regression.txt` |
+| C2: Owner-assisted G20 HOME + Widget + Process Death (`4259->11091`) + Stock Restore | **Moto G20 API 30** (R2 Accepted) | **`PASS` (R2 Retained)** | `evidence/r2-g20-interactive-home-widget.txt` |
+| C2: API 35 Emulator interactive system dialogs (UIAutomator) | **API 35 Emulator** | **`NOT_RUN`** | Honestly reported (not inflated); R1 smoke retained historically |
