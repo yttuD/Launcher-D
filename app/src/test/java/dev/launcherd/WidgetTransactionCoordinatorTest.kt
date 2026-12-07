@@ -185,4 +185,33 @@ class WidgetTransactionCoordinatorTest {
         assertTrue((recreatedState?.hostedWidgetId ?: -1) > 0)
         coord.detach(newListener)
     }
+
+    @Test
+    fun duplicateBindCallbackDuringConfiguringPhaseDoesNotCancelConfig() {
+        val store = AtomicStateStore(tmp.root)
+        val host = FakeWidgetHost()
+        val coord = WidgetTransactionCoordinator(store, host)
+        coord.loadAndReconcileSync()
+
+        var lastCmd: WidgetUiCommand? = null
+        coord.attach { _, cmd -> if (cmd != null) lastCmd = cmd }
+        coord.startBindSync("dev.launcherd/.WidgetCfg", 280)
+        val bindCmd = lastCmd as WidgetUiCommand.LaunchBind
+        host.providers[bindCmd.widgetId] = WidgetProviderMeta("dev.launcherd/.WidgetCfg", "dev.launcherd/.CfgActivity")
+
+        // First bind result transitions cleanly to CONFIGURING
+        coord.onBindResultSync(bindCmd.txToken, resultOk = true, returnedId = bindCmd.widgetId, widthDp = 280)
+        assertEquals(PendingWidgetPhase.CONFIGURING, coord.currentSnapshot().state.pendingPhase)
+        assertTrue(lastCmd is WidgetUiCommand.LaunchConfig)
+
+        // Duplicate/late bind failure callback MUST be ignored because phase is now CONFIGURING
+        coord.onBindResultSync(bindCmd.txToken, resultOk = false, returnedId = bindCmd.widgetId, widthDp = 280)
+        assertEquals(PendingWidgetPhase.CONFIGURING, coord.currentSnapshot().state.pendingPhase)
+        assertEquals(bindCmd.widgetId, coord.currentSnapshot().state.pendingWidgetId)
+
+        // Completing config commits widget cleanly
+        coord.onConfigResultSync(bindCmd.txToken, resultOk = true, returnedId = bindCmd.widgetId, widthDp = 280)
+        assertEquals(bindCmd.widgetId, coord.currentSnapshot().state.hostedWidgetId)
+        assertEquals(PendingWidgetPhase.NONE, coord.currentSnapshot().state.pendingPhase)
+    }
 }

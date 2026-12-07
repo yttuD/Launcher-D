@@ -277,8 +277,11 @@ class WidgetTransactionCoordinator(
 
     fun onBindResultSync(txToken: Long, resultOk: Boolean, returnedId: Int, widthDp: Int): CoordinatorSnapshot {
         val cur = synchronized(lock) {
-            // Stale callback guard: NEVER cancel or touch a newer transaction
-            if (txToken != snapshot.activeTxToken || snapshot.activeTxId == LauncherState.INVALID_WIDGET_ID) {
+            // Stale or wrong-phase callback guard: NEVER cancel a newer tx or an already-CONFIGURING tx!
+            if (txToken != snapshot.activeTxToken ||
+                snapshot.activeTxId == LauncherState.INVALID_WIDGET_ID ||
+                snapshot.state.pendingPhase != PendingWidgetPhase.BINDING
+            ) {
                 return snapshot
             }
             snapshot
@@ -327,7 +330,10 @@ class WidgetTransactionCoordinator(
 
     fun onConfigResultSync(txToken: Long, resultOk: Boolean, returnedId: Int, widthDp: Int): CoordinatorSnapshot {
         val cur = synchronized(lock) {
-            if (txToken != snapshot.activeTxToken || snapshot.activeTxId == LauncherState.INVALID_WIDGET_ID) {
+            if (txToken != snapshot.activeTxToken ||
+                snapshot.activeTxId == LauncherState.INVALID_WIDGET_ID ||
+                snapshot.state.pendingPhase != PendingWidgetPhase.CONFIGURING
+            ) {
                 return snapshot
             }
             snapshot
@@ -441,6 +447,8 @@ class WidgetTransactionCoordinator(
             }
         )
     }
+
+    fun retryReconcileSync(): CoordinatorSnapshot = loadAndReconcileSync()
 
     fun resizeHostedSync(widthDp: Int): CoordinatorSnapshot {
         synchronized(lock) {

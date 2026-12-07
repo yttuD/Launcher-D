@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -92,6 +93,31 @@ class LauncherFoundationInstrumentedTest {
             assertTrue("Expected dockConfigured=true after recreate", state.dockConfigured)
             assertEquals("Expected 0 favorites after recreate", 0, state.favorites.size)
             assertEquals("Expected 1 extra desktop page after recreate", 1, state.desktopPages.size)
+        }
+    }
+
+    @Test
+    fun editModeCancelPreservesPreviousSavedState() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LauncherApp
+            val beforePages = app.widgetCoordinator.currentSnapshot().state.desktopPages.size
+
+            val editBtn = device.wait(Until.findObject(By.desc("Editar")), 5000)
+            assertNotNull(editBtn)
+            editBtn.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Modo edición")), 3000))
+
+            device.findObject(By.desc("+ Página"))?.click()
+            val cancelBtn = device.wait(Until.findObject(By.desc("Cancelar")), 3000)
+            assertNotNull(cancelBtn)
+            cancelBtn.click()
+
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
+            assertEquals(
+                "Cancel must preserve previous desktopPages count",
+                beforePages,
+                app.widgetCoordinator.currentSnapshot().state.desktopPages.size
+            )
         }
     }
 }

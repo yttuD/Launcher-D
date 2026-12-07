@@ -32,6 +32,7 @@ class AppIndexRepository(
     private val executor = Executors.newSingleThreadExecutor()
     private val iconExecutor = Executors.newFixedThreadPool(2)
     private val refreshQueued = AtomicBoolean(false)
+    private val iconGeneration = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var active = true
 
     // Bounded <= 8 MiB icon bitmap cache keyed by stableKey + densityDpi
@@ -44,16 +45,19 @@ class AppIndexRepository(
         override fun onPackageAdded(packageName: String, user: UserHandle) = invalidateAndRefresh(packageName)
         override fun onPackageChanged(packageName: String, user: UserHandle) = invalidateAndRefresh(packageName)
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
+            iconGeneration.incrementAndGet()
             iconCache.evictAll()
             requestRefresh()
         }
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) {
+            iconGeneration.incrementAndGet()
             iconCache.evictAll()
             requestRefresh()
         }
     }
 
     private fun invalidateAndRefresh(packageName: String) {
+        iconGeneration.incrementAndGet()
         val snapshot = iconCache.snapshot()
         for (key in snapshot.keys) {
             if (key.contains(":$packageName/")) iconCache.remove(key)
@@ -87,9 +91,10 @@ class AppIndexRepository(
             onLoaded(null)
             return
         }
+        val capturedGen = iconGeneration.get()
         try {
             iconExecutor.execute {
-                if (!active) return@execute
+                if (!active || iconGeneration.get() != capturedGen) return@execute
                 val bmp = runCatching {
                     val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: return@runCatching null
                     val activities = launcherApps.getActivityList(entry.packageName, profile)
@@ -98,8 +103,10 @@ class AppIndexRepository(
                     val drawable = info.getBadgedIcon(densityDpi)
                     drawableToBoundedBitmap(drawable, maxPx = 96)
                 }.getOrNull()
-                if (bmp != null) iconCache.put(cacheKey, bmp)
-                if (active) onLoaded(bmp)
+                if (bmp != null && iconGeneration.get() == capturedGen) {
+                    iconCache.put(cacheKey, bmp)
+                }
+                if (active && iconGeneration.get() == capturedGen) onLoaded(bmp)
             }
         } catch (_: Exception) {
             onLoaded(null)
