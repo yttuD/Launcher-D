@@ -49,32 +49,40 @@ class AppIndexRepository(
 
     fun requestRefresh() {
         if (!active || !refreshQueued.compareAndSet(false, true)) return
-        executor.execute {
-            refreshQueued.set(false)
-            if (!active) return@execute
-            val result = mutableListOf<AppEntry>()
-            val profiles = try { userManager.userProfiles } catch (_: Exception) { listOf(Process.myUserHandle()) }
-            for (profile in profiles) {
-                val serial = userManager.getSerialNumberForUser(profile)
-                val list = try { launcherApps.getActivityList(null, profile) } catch (_: Exception) { emptyList() }
-                for (info in list) {
-                    result.add(
-                        AppEntry(
-                            label = info.label?.toString() ?: info.componentName.packageName,
-                            packageName = info.componentName.packageName,
-                            className = info.componentName.className,
-                            userSerial = serial
+        try {
+            executor.execute {
+                refreshQueued.set(false)
+                if (!active) return@execute
+                val result = mutableListOf<AppEntry>()
+                val profiles = try { userManager.userProfiles } catch (_: Exception) { listOf(Process.myUserHandle()) }
+                for (profile in profiles) {
+                    val serial = userManager.getSerialNumberForUser(profile)
+                    val list = try { launcherApps.getActivityList(null, profile) } catch (_: Exception) { emptyList() }
+                    for (info in list) {
+                        result.add(
+                            AppEntry(
+                                label = info.label?.toString() ?: info.componentName.packageName,
+                                packageName = info.componentName.packageName,
+                                className = info.componentName.className,
+                                userSerial = serial
+                            )
                         )
-                    )
+                    }
                 }
+                result.sortBy { it.label.lowercase() }
+                if (active) onUpdated(result)
             }
-            result.sortBy { it.label.lowercase() }
-            if (active) onUpdated(result)
+        } catch (_: Exception) {
+            refreshQueued.set(false)
         }
     }
 
+    /**
+     * Fails closed if the target profile serial is unavailable (never silently launches in current profile).
+     */
     fun launch(entry: AppEntry): Result<Unit> = runCatching {
-        val profile = userManager.getUserForSerialNumber(entry.userSerial) ?: Process.myUserHandle()
+        val profile = userManager.getUserForSerialNumber(entry.userSerial)
+            ?: throw IllegalStateException("Perfil de usuario no disponible (${entry.userSerial})")
         launcherApps.startMainActivity(
             ComponentName(entry.packageName, entry.className),
             profile,

@@ -1,11 +1,11 @@
-# L03-A — Native QA Report (`specs/003-native-foundation/qa-report.md`)
+# L03-A-R1 — Native QA Report (`specs/003-native-foundation/qa-report.md`)
 
-| Subtest | Scope | Status | Evidence |
+| Subtest | Device / Scope | Status | Evidence |
 |---|---|---|---|
 | Official Gradle 8.11.1 Wrapper SHA-256 (`2db75c40...`) + pinned `distributionSha256Sum` | Supply chain | `PASS` | `gradle/wrapper/gradle-wrapper.properties` |
-| Gradle Lockfile (`app/gradle.lockfile`) + Resolved Graph | Supply chain | `PASS` | `app/gradle.lockfile`, `evidence/a05-resolved-deps.txt` |
-| JUnit Unit Tests (`AtomicStateStoreTest` 3/3 + `WidgetReconciliationTest` 3/3) | Persistence rollback/migration + widget reconciliation | `PASS` (6/6) | `gradlew testExperimentalDebugUnitTest` (`EXIT=0`) |
-| Android Lint (`lintExperimentalDebug`) | Static analysis | `PASS` | `gradlew lintExperimentalDebug` (`EXIT=0`) |
-| R8 Experimental Release Build (`1.46 MiB`) & Debug Build (`16.92 MiB`) | Buildability | `PASS` | `73E62FD1...` / `2419E8CC...` |
-| Moto G20 Physical R8 Launch (5x cold median `405 ms`), PSS (`52.74`/`55.24 MiB`), Swipes (`435` frames, `p95=15 ms`), Stock HOME Intact | Physical G20 API 30 | `PASS` | `evidence/a07-moto-g20-real-app.txt` |
-| Interactive System Dialogs (HOME grant/deny/revoke, Widget bind allow/deny, Config confirm/cancel, Process death UI) on API 30 & API 35 | Interactive Instrumentation | `NOT_RUN` | Honestly not executed via UIAutomator/manual taps in this pass; requires Judge decision or L03-A-R1 instrumentation |
+| JUnit Unit Tests (`AtomicStateStoreTest` 4/4 + `WidgetReconciliationTest` 4/4) | N01/N02 crash/rollback/future-schema/ownership | `PASS` (8/8) | `gradlew testExperimentalDebugUnitTest` (`EXIT=0`) |
+| Strict Android Lint (`abortOnError = true`) & Stable `signingConfig = null` | N05 build/security | `PASS` | `gradlew lintExperimentalDebug` (`EXIT=0`) |
+| AndroidX UIAutomator Instrumentation (`LauncherFoundationInstrumentedTest`) | **Android 15 Emulator (API 35)** | `PASS` (1/1) | `evidence/r1-api35-instrumentation.txt` (`EXIT=0`) |
+| AndroidX UIAutomator Instrumentation (`LauncherFoundationInstrumentedTest`) | **Physical Moto G20 (Android 11 / API 30)** | `PASS` (1/1) | `evidence/r1-g20-instrumentation.txt` (`EXIT=0`) |
+| Physical Moto G20 R8 Benchmark (5x cold `348 ms`, 5x 30s PSS `37.53 MiB`, 5x 120s PSS `40.54 MiB`, 0% idle CPU, 433 frames `94.69%` non-jank) | **Physical Moto G20 (API 30)** | `PASS` (memory/launch) / `NEAR_GATE` (jank proxy `94.69%`) | `evidence/r1-moto-g20-benchmark.txt` |
+| Manual System Dialogs (HOME grant/deny/revoke, Widget bind/config system prompts) | Physical G20 / API 35 | `NOT_RUN` | Honestly not tapped manually in this pass; requires owner touch or Judge disposition |

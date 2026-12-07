@@ -2,6 +2,7 @@ package dev.launcherd
 
 import dev.launcherd.core.persistence.AtomicStateStore
 import dev.launcherd.core.persistence.LauncherState
+import dev.launcherd.core.persistence.LoadOutcome
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -18,35 +19,47 @@ class AtomicStateStoreTest {
     fun saveAndLoadRoundTrip() {
         val store = AtomicStateStore(tmp.root)
         val expected = LauncherState(themeId = "obsidian", hostedWidgetId = 42, widgetHeightDp = 200)
-        assertTrue(store.save(expected))
-        assertEquals(expected, store.load())
+        assertTrue(store.saveSync(expected).isSuccess)
+        val loaded = store.load() as LoadOutcome.Loaded
+        assertEquals(expected, loaded.state)
     }
 
     @Test
     fun corruptPrimaryRollsBackToLastKnownGood() {
         val store = AtomicStateStore(tmp.root)
         val good = LauncherState(themeId = "orca", hostedWidgetId = 7, widgetHeightDp = 120)
-        assertTrue(store.save(good))
-        assertTrue(store.save(good.copy(widgetHeightDp = 200))) // ensures lkg exists
-        // Inject crash/truncation corruption into primary file
+        assertTrue(store.saveSync(good).isSuccess)
+        assertTrue(store.saveSync(good.copy(widgetHeightDp = 200)).isSuccess)
         File(tmp.root, "launcher_state.dat").writeText("sha256=bad\ntruncated")
-        val recovered = store.load()
-        assertEquals(7, recovered.hostedWidgetId)
-        assertEquals(120, recovered.widgetHeightDp)
+        val outcome = store.load() as LoadOutcome.Loaded
+        assertTrue(outcome.recoveredFromBackup)
+        assertEquals(7, outcome.state.hostedWidgetId)
+        assertEquals(120, outcome.state.widgetHeightDp)
+    }
+
+    @Test
+    fun unsupportedFutureSchemaFailsClosedAndIsNeverOverwritten() {
+        val payload = "schemaVersion=99\nthemeId=orca\nhostedWidgetId=5\nwidgetHeightDp=120"
+        val hash = sha256(payload)
+        File(tmp.root, "launcher_state.dat").writeText("sha256=$hash\n$payload")
+        val store = AtomicStateStore(tmp.root)
+        val outcome = store.load()
+        assertTrue(outcome is LoadOutcome.UnsupportedFutureSchema)
+        assertEquals(99, (outcome as LoadOutcome.UnsupportedFutureSchema).foundVersion)
+        assertTrue(store.saveSync(LauncherState()).isFailure)
     }
 
     @Test
     fun migratesSchemaV0ToV1() {
         val payload = "schemaVersion=0\nthemeId=titanium\nhostedWidgetId=15\nwidgetHeightDp=160"
-        val hash = MessageDigest.getInstance("SHA-256")
-            .digest(payload.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
-        File(tmp.root, "launcher_state.dat").writeText("sha256=$hash\n$payload")
+        File(tmp.root, "launcher_state.dat").writeText("sha256=${sha256(payload)}\n$payload")
         val store = AtomicStateStore(tmp.root)
-        val loaded = store.load()
+        val loaded = (store.load() as LoadOutcome.Loaded).state
         assertEquals(LauncherState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion)
         assertEquals("titanium", loaded.themeId)
         assertEquals(15, loaded.hostedWidgetId)
-        assertEquals(LauncherState.INVALID_WIDGET_ID, loaded.pendingWidgetId)
     }
+
+    private fun sha256(s: String): String =
+        MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 }

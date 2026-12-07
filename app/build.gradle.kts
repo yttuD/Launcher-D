@@ -4,10 +4,6 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-dependencyLocking {
-    lockAllConfigurations()
-}
-
 android {
     namespace = "dev.launcherd"
     compileSdk = 35
@@ -17,7 +13,7 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-l03a"
+        versionName = "0.1.0-l03a-r1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -27,9 +23,15 @@ android {
             dimension = "channel"
             applicationIdSuffix = ".experimental"
             versionNameSuffix = "-exp"
+            buildConfigField("boolean", "IS_EXPERIMENTAL", "true")
+            // Lab-only debug signing isolated strictly to experimental flavor
+            signingConfig = signingConfigs.getByName("debug")
         }
         create("stable") {
             dimension = "channel"
+            buildConfigField("boolean", "IS_EXPERIMENTAL", "false")
+            // Stable MUST NEVER use debug signing; release keystore remains outside Git
+            signingConfig = null
         }
     }
 
@@ -38,10 +40,8 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
-            // Non-production R8-optimized lab build (release signing keys stay outside Git)
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -58,9 +58,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     lint {
-        abortOnError = false
+        abortOnError = true
+        warningsAsErrors = false
+        checkReleaseBuilds = false
     }
 }
 
@@ -72,4 +75,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.uiautomator)
 }

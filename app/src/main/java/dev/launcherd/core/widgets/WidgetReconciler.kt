@@ -1,57 +1,80 @@
 package dev.launcherd.core.widgets
 
 import dev.launcherd.core.persistence.LauncherState
+import dev.launcherd.core.persistence.PendingWidgetPhase
 
 data class ReconciliationResult(
     val nextState: LauncherState,
-    val orphanIdsToDelete: List<Int>
+    val ownedOrphanIdsToDelete: List<Int>
 )
 
 object WidgetReconciler {
     /**
-     * Reconciles allocated AppWidgetHost IDs against persisted LauncherState.
-     * - Any pendingWidgetId left over after process death is marked for deletion.
-     * - Any host ID not matching a valid hostedWidgetId is marked as orphan for deletion.
-     * - If hostedWidgetId's provider no longer exists, clears hostedWidgetId and deletes it.
+     * Reconciles ONLY host-owned IDs (present in hostAllocatedIds).
+     * - If hasActiveInFlightTx is true (activity rotation during external bind/config dialog),
+     *   preserves pendingWidgetId so the in-flight dialog can complete cleanly!
+     * - If hasActiveInFlightTx is false (fresh process start / crash recovery),
+     *   marks any stale pendingWidgetId (if owned by host) for deletion.
+     * - Never deletes an ID not in hostAllocatedIds.
      */
     fun reconcile(
         state: LauncherState,
         hostAllocatedIds: IntArray,
+        hasActiveInFlightTx: Boolean,
         hasValidProvider: (Int) -> Boolean
     ): ReconciliationResult {
+        val ownedSet = hostAllocatedIds.toSet()
         val orphans = mutableListOf<Int>()
         var nextHosted = state.hostedWidgetId
+        var nextPending = state.pendingWidgetId
+        var nextPhase = state.pendingPhase
+        var nextProvider = state.pendingProvider
 
-        if (state.pendingWidgetId != LauncherState.INVALID_WIDGET_ID) {
-            orphans.add(state.pendingWidgetId)
+        if (nextPending != LauncherState.INVALID_WIDGET_ID && !hasActiveInFlightTx) {
+            if (nextPending in ownedSet) orphans.add(nextPending)
+            nextPending = LauncherState.INVALID_WIDGET_ID
+            nextPhase = PendingWidgetPhase.NONE
+            nextProvider = ""
         }
-        if (nextHosted != LauncherState.INVALID_WIDGET_ID && !hasValidProvider(nextHosted)) {
-            orphans.add(nextHosted)
-            nextHosted = LauncherState.INVALID_WIDGET_ID
+
+        if (nextHosted != LauncherState.INVALID_WIDGET_ID) {
+            if (nextHosted !in ownedSet) {
+                // Persisted ID is not owned by this host: clear state without deleting unowned ID
+                nextHosted = LauncherState.INVALID_WIDGET_ID
+            } else if (!hasValidProvider(nextHosted)) {
+                orphans.add(nextHosted)
+                nextHosted = LauncherState.INVALID_WIDGET_ID
+            }
         }
-        for (id in hostAllocatedIds) {
-            if (id != nextHosted && id !in orphans) {
+
+        for (id in ownedSet) {
+            if (id != nextHosted && id != nextPending && id !in orphans) {
                 orphans.add(id)
             }
         }
+
         val nextState = state.copy(
             hostedWidgetId = nextHosted,
-            pendingWidgetId = LauncherState.INVALID_WIDGET_ID
+            pendingWidgetId = nextPending,
+            pendingPhase = nextPhase,
+            pendingProvider = nextProvider
         )
         return ReconciliationResult(nextState, orphans)
     }
 
     /**
-     * Commits a newly configured replacement widget: returns the old hostedWidgetId
-     * to delete ONLY AFTER replacement succeeds (never before!).
+     * Prepares replacement commit: returns (nextState, oldHostedIdToDeleteAfterDurableSave).
+     * Caller MUST persist nextState durably BEFORE deleting oldHostedIdToDeleteAfterDurableSave.
      */
-    fun commitReplacement(state: LauncherState, newWidgetId: Int): Pair<LauncherState, Int?> {
+    fun prepareReplacementCommit(state: LauncherState, newWidgetId: Int): Pair<LauncherState, Int?> {
         val oldToDelete = state.hostedWidgetId.takeIf {
             it != LauncherState.INVALID_WIDGET_ID && it != newWidgetId
         }
         val next = state.copy(
             hostedWidgetId = newWidgetId,
-            pendingWidgetId = LauncherState.INVALID_WIDGET_ID
+            pendingWidgetId = LauncherState.INVALID_WIDGET_ID,
+            pendingPhase = PendingWidgetPhase.NONE,
+            pendingProvider = ""
         )
         return next to oldToDelete
     }
