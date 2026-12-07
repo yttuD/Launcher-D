@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,6 +36,30 @@ class LauncherFoundationInstrumentedTest {
             // Verify recreation (rotation / config change) preserves activity cleanly
             scenario.recreate()
             assertTrue(device.wait(Until.hasObject(By.desc("Editar")), 5000))
+        }
+    }
+
+    @Test
+    fun startupReconciliationLeavesZeroLeakedWidgetIdsAndStoreReady() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 5000))
+            val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as LauncherApp
+            val snap = app.widgetCoordinator.currentSnapshot()
+            assertTrue("Expected process-owned coordinator storeReady=true", snap.storeReady)
+            val allocatedIds = app.widgetHost.appWidgetIds
+            // Fresh startup with no hosted widget must have 0 allocated/leaked widget IDs
+            assertEquals(
+                "Expected 0 leaked appWidgetIds on clean startup, found ${allocatedIds.contentToString()}",
+                0,
+                allocatedIds.size
+            )
+            // Real horizontal fling gesture from Home (page 1) to Control (page 2, right-to-left) and Back to Home
+            val w = device.displayWidth
+            val h = device.displayHeight
+            device.swipe((w * 0.85).toInt(), (h * 0.50).toInt(), (w * 0.15).toInt(), (h * 0.50).toInt(), 10)
+            assertNotNull(device.wait(Until.findObject(By.textContains("D·Control")), 3000))
+            device.pressBack()
+            assertNotNull(device.wait(Until.findObject(By.desc("Editar")), 3000))
         }
     }
 }

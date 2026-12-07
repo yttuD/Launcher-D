@@ -1,6 +1,8 @@
 package dev.launcherd.core.persistence
 
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
@@ -27,6 +29,7 @@ data class LauncherState(
         const val MAX_FILE_BYTES = 64 * 1024L
         const val MAX_FAVORITES = 8
         const val MAX_EXTRA_PAGES = 3
+        val ALLOWED_THEMES = setOf("orca", "obsidian", "titanium")
     }
 }
 
@@ -39,9 +42,12 @@ sealed class LoadOutcome {
 /**
  * Process-scoped single-writer atomic state store.
  * Stages writes in the same directory, fsyncs, and replaces via Files.move(ATOMIC_MOVE, REPLACE_EXISTING).
- * Fails closed if ATOMIC_MOVE is unsupported or if either primary OR backup contains a newer schema version.
+ * Fails closed if ATOMIC_MOVE is unsupported or if either primary OR backup has a future schema or I/O error.
  */
-class AtomicStateStore(private val baseDir: File) {
+class AtomicStateStore(
+    private val baseDir: File,
+    private val atomicWriter: (File, ByteArray) -> Unit = ::defaultWriteAtomic
+) {
     private val primaryFile = File(baseDir, "launcher_state.dat")
     private val backupFile = File(baseDir, "launcher_state.lkg.dat")
     private val ioExecutor = Executors.newSingleThreadExecutor()
@@ -51,15 +57,15 @@ class AtomicStateStore(private val baseDir: File) {
     fun loadSync(): LoadOutcome {
         val p = parseAndVerify(primaryFile)
         val b = parseAndVerify(backupFile)
-        // Fail closed on FutureSchema OR IoFailure in primary/backup (never silently overwrite or fallback on I/O error)
+        // Fail closed on FutureSchema OR IoFailure in EITHER primary or backup before returning Loaded.
         if (p is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(p.version)
         if (b is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(b.version)
         if (p is ParseResult.IoFailure) return LoadOutcome.IoError(p.reason)
+        if (b is ParseResult.IoFailure) return LoadOutcome.IoError(b.reason)
         if (p is ParseResult.Ok) {
             cachedState = p.state
             return LoadOutcome.Loaded(p.state, recoveredFromBackup = false)
         }
-        if (b is ParseResult.IoFailure) return LoadOutcome.IoError(b.reason)
         if (b is ParseResult.Ok) {
             cachedState = b.state
             return LoadOutcome.Loaded(b.state, recoveredFromBackup = true)
@@ -88,25 +94,47 @@ class AtomicStateStore(private val baseDir: File) {
         validateState(next)
         baseDir.mkdirs()
         if (p is ParseResult.Ok) {
-            writeAtomic(backupFile, envelopeFor(p.state))
+            atomicWriter(backupFile, envelopeFor(p.state))
         }
-        writeAtomic(primaryFile, envelopeFor(next))
+        atomicWriter(primaryFile, envelopeFor(next))
         cachedState = next
         next
     }
 
-    private fun validateState(s: LauncherState) {
+    internal fun validateState(s: LauncherState) {
         require(s.schemaVersion == LauncherState.CURRENT_SCHEMA_VERSION) { "Invalid schemaVersion" }
+        require(s.themeId in LauncherState.ALLOWED_THEMES) { "Unsupported themeId: ${s.themeId}" }
+        require(s.hostedWidgetId == LauncherState.INVALID_WIDGET_ID || s.hostedWidgetId > 0) {
+            "hostedWidgetId must be INVALID (-1) or positive"
+        }
+        require(s.pendingWidgetId == LauncherState.INVALID_WIDGET_ID || s.pendingWidgetId > 0) {
+            "pendingWidgetId must be INVALID (-1) or positive"
+        }
         require(s.widgetHeightDp in 60..400) { "widgetHeightDp out of bounds" }
         require(s.favorites.size <= LauncherState.MAX_FAVORITES) { "favorites exceeds max ${LauncherState.MAX_FAVORITES}" }
         require(s.favorites.distinct().size == s.favorites.size) { "duplicate favorites not allowed" }
+        for (fav in s.favorites) {
+            require(isValidFavoriteKey(fav)) { "Invalid favorite key: $fav" }
+        }
         require(s.extraDesktopPages in 0..LauncherState.MAX_EXTRA_PAGES) { "extraDesktopPages out of bounds" }
         if (s.pendingWidgetId == LauncherState.INVALID_WIDGET_ID) {
             require(s.pendingPhase == PendingWidgetPhase.NONE) { "pendingPhase must be NONE when pendingWidgetId is INVALID" }
+            require(s.pendingProvider.isEmpty()) { "pendingProvider must be empty when pendingWidgetId is INVALID" }
+        } else {
+            require(s.pendingPhase != PendingWidgetPhase.NONE) { "pendingPhase cannot be NONE when pendingWidgetId is set" }
+            require(s.pendingProvider.isNotBlank() && s.pendingProvider.length <= 256 && '\n' !in s.pendingProvider && '=' !in s.pendingProvider) {
+                "pendingProvider invalid when pendingWidgetId is set"
+            }
         }
         if (s.hostedWidgetId != LauncherState.INVALID_WIDGET_ID && s.pendingWidgetId != LauncherState.INVALID_WIDGET_ID) {
             require(s.hostedWidgetId != s.pendingWidgetId) { "hostedWidgetId and pendingWidgetId cannot collide" }
         }
+    }
+
+    private fun isValidFavoriteKey(key: String): Boolean {
+        if (key.isBlank() || key.length > 256) return false
+        if (',' in key || '\n' in key || '\r' in key || '=' in key) return false
+        return '/' in key
     }
 
     fun loadAsync(onResult: (LoadOutcome) -> Unit) {
@@ -118,26 +146,6 @@ class AtomicStateStore(private val baseDir: File) {
         onResult: (Result<LauncherState>) -> Unit
     ) {
         ioExecutor.execute { onResult(mutateSync(transform)) }
-    }
-
-    private fun writeAtomic(target: File, bytes: ByteArray) {
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        try {
-            FileOutputStream(tmp).use { fos ->
-                fos.write(bytes)
-                fos.flush()
-                fos.fd.sync()
-            }
-            Files.move(
-                tmp.toPath(),
-                target.toPath(),
-                StandardCopyOption.ATOMIC_MOVE,
-                StandardCopyOption.REPLACE_EXISTING
-            )
-        } catch (e: Exception) {
-            tmp.delete()
-            throw e
-        }
     }
 
     private fun envelopeFor(state: LauncherState): ByteArray {
@@ -153,16 +161,32 @@ class AtomicStateStore(private val baseDir: File) {
         data object MissingOrCorrupt : ParseResult()
     }
 
+    private fun readBoundedBytes(file: File, maxBytes: Long): ByteArray? {
+        FileInputStream(file).use { fis ->
+            val out = ByteArrayOutputStream()
+            val buf = ByteArray(4096)
+            var total = 0L
+            while (true) {
+                val read = fis.read(buf)
+                if (read == -1) break
+                total += read
+                if (total > maxBytes) return null
+                out.write(buf, 0, read)
+            }
+            return out.toByteArray()
+        }
+    }
+
     private fun parseAndVerify(file: File): ParseResult {
         if (!file.exists()) return ParseResult.MissingOrCorrupt
         if (!file.isFile) return ParseResult.IoFailure("Not a regular file")
-        // Bound size BEFORE allocating memory
         if (file.length() > LauncherState.MAX_FILE_BYTES) return ParseResult.MissingOrCorrupt
-        val text = try {
-            file.readText(StandardCharsets.UTF_8)
+        val bytes = try {
+            readBoundedBytes(file, LauncherState.MAX_FILE_BYTES) ?: return ParseResult.MissingOrCorrupt
         } catch (e: Exception) {
             return ParseResult.IoFailure(e.message ?: "I/O read error")
         }
+        val text = String(bytes, StandardCharsets.UTF_8)
         val nl = text.indexOf('\n')
         if (nl <= 0) return ParseResult.MissingOrCorrupt
         val header = text.substring(0, nl).trim()
@@ -179,23 +203,18 @@ class AtomicStateStore(private val baseDir: File) {
         if (version < 0) return ParseResult.MissingOrCorrupt
         if (version > LauncherState.CURRENT_SCHEMA_VERSION) return ParseResult.FutureSchema(version)
 
-        val theme = map["themeId"]?.takeIf { it in setOf("orca", "obsidian", "titanium") } ?: "orca"
-        val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: LauncherState.INVALID_WIDGET_ID
-        val pending = if (version == 0) LauncherState.INVALID_WIDGET_ID
-            else map["pendingWidgetId"]?.toIntOrNull() ?: LauncherState.INVALID_WIDGET_ID
-        val phase = map["pendingPhase"]?.let { runCatching { PendingWidgetPhase.valueOf(it) }.getOrNull() }
-            ?: PendingWidgetPhase.NONE
-        val provider = map["pendingProvider"] ?: ""
-        val height = (map["widgetHeightDp"]?.toIntOrNull() ?: 120).coerceIn(60, 400)
-        // Migration v0/v1 -> v2 (adds favorites & extraDesktopPages)
-        val favs = if (version < 2) emptyList() else {
-            map["favorites"]?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
-                ?.distinct()?.take(LauncherState.MAX_FAVORITES) ?: emptyList()
-        }
-        val extraPages = if (version < 2) 0 else {
-            (map["extraDesktopPages"]?.toIntOrNull() ?: 0).coerceIn(0, LauncherState.MAX_EXTRA_PAGES)
-        }
-        return ParseResult.Ok(
+        val candidate = if (version == LauncherState.CURRENT_SCHEMA_VERSION) {
+            // Strict v2 parsing: NO silent normalization or fallback of malformed fields.
+            val theme = map["themeId"] ?: return ParseResult.MissingOrCorrupt
+            val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val pending = map["pendingWidgetId"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val phase = map["pendingPhase"]?.let { runCatching { PendingWidgetPhase.valueOf(it) }.getOrNull() }
+                ?: return ParseResult.MissingOrCorrupt
+            val provider = map["pendingProvider"] ?: ""
+            val height = map["widgetHeightDp"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
+            val rawFavs = map["favorites"] ?: ""
+            val favs = if (rawFavs.isEmpty()) emptyList() else rawFavs.split(",").map { it.trim() }
+            val extraPages = map["extraDesktopPages"]?.toIntOrNull() ?: return ParseResult.MissingOrCorrupt
             LauncherState(
                 schemaVersion = LauncherState.CURRENT_SCHEMA_VERSION,
                 themeId = theme,
@@ -207,7 +226,33 @@ class AtomicStateStore(private val baseDir: File) {
                 favorites = favs,
                 extraDesktopPages = extraPages
             )
-        )
+        } else {
+            // Legacy v0/v1 -> v2 migration
+            val theme = map["themeId"]?.takeIf { it in LauncherState.ALLOWED_THEMES } ?: "orca"
+            val hosted = map["hostedWidgetId"]?.toIntOrNull() ?: LauncherState.INVALID_WIDGET_ID
+            val pending = if (version == 0) LauncherState.INVALID_WIDGET_ID
+                else map["pendingWidgetId"]?.toIntOrNull() ?: LauncherState.INVALID_WIDGET_ID
+            val phase = map["pendingPhase"]?.let { runCatching { PendingWidgetPhase.valueOf(it) }.getOrNull() }
+                ?: PendingWidgetPhase.NONE
+            val provider = map["pendingProvider"] ?: ""
+            val height = (map["widgetHeightDp"]?.toIntOrNull() ?: 120).coerceIn(60, 400)
+            LauncherState(
+                schemaVersion = LauncherState.CURRENT_SCHEMA_VERSION,
+                themeId = theme,
+                hostedWidgetId = hosted,
+                pendingWidgetId = pending,
+                pendingPhase = phase,
+                pendingProvider = provider,
+                widgetHeightDp = height,
+                favorites = emptyList(),
+                extraDesktopPages = 0
+            )
+        }
+
+        return runCatching {
+            validateState(candidate)
+            ParseResult.Ok(candidate)
+        }.getOrElse { ParseResult.MissingOrCorrupt }
     }
 
     private fun serialize(s: LauncherState): String = buildString {
@@ -225,5 +270,27 @@ class AtomicStateStore(private val baseDir: File) {
     private fun sha256Hex(input: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(StandardCharsets.UTF_8))
         return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    companion object {
+        internal fun defaultWriteAtomic(target: File, bytes: ByteArray) {
+            val tmp = File(target.parentFile, target.name + ".tmp")
+            try {
+                FileOutputStream(tmp).use { fos ->
+                    fos.write(bytes)
+                    fos.flush()
+                    fos.fd.sync()
+                }
+                Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING
+                )
+            } catch (e: Exception) {
+                tmp.delete()
+                throw e
+            }
+        }
     }
 }
