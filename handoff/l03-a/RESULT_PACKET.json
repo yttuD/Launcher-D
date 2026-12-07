@@ -1,46 +1,50 @@
 ﻿{
-    "lot":  "L03-A",
+    "lot":  "L03-A-R1",
     "branch":  "feature/l03-a-native-foundation",
-    "head_sha":  "8914b0f360e0d3fd580762a281eb70a8289f960c",
+    "head_sha":  "f935925223cc7d2c83f8e4984a900e7e4670cbe1",
     "executor":  "Antigravity",
     "model":  "Gemini 4 Neon (Low)",
     "subtests":  {
-                     "A00_pr3_merge_and_branch":  "PASS",
-                     "A01_A04_real_android_app_orca_lean_compose":  "PASS",
-                     "A05_official_wrapper_lockfile_lint_r8_build":  "PASS",
-                     "A04_junit_unit_tests_6_of_6":  "PASS",
-                     "A07_moto_g20_r8_launch_pss_swipes":  "PASS",
-                     "A06_interactive_system_dialogs_api30_api35":  "NOT_RUN"
+                     "N01_atomic_store_serial_fail_closed":  "PASS",
+                     "N02_widget_reconciler_tx_ownership_measured_dp":  "PASS",
+                     "N03_gestures_back_reactive_clock_profile_fail_closed":  "PASS",
+                     "N05_strict_lint_stable_signing_guard_8_unit_tests":  "PASS",
+                     "N04_android_x_instrumentation_api35_emulator":  "PASS",
+                     "N04_android_x_instrumentation_moto_g20_api30":  "PASS",
+                     "N06_moto_g20_r8_5x_cold_and_5x_pss":  "PASS",
+                     "N06_moto_g20_r8_gfxinfo_proxy_94_69_pct":  "NEAR_GATE",
+                     "N04_manual_system_dialogs_home_and_widget_bind":  "NOT_RUN"
                  },
-    "metrics_moto_g20_r8":  {
-                                "apk_size_mib":  1.46,
-                                "first_install_cold_ms":  3472,
-                                "process_cold_median_ms":  405,
-                                "pss_idle_30s_mib":  52.74,
-                                "pss_idle_120s_mib":  55.24,
-                                "pss_post_nav_mib":  60.54,
-                                "gfxinfo_frames":  435,
-                                "gfxinfo_non_janky_pct":  96.32,
-                                "gfxinfo_p90_ms":  8,
-                                "gfxinfo_p95_ms":  15
-                            },
+    "metrics_moto_g20_r8_corrected":  {
+                                          "apk_size_mib":  1.51,
+                                          "first_install_cold_ms":  2871,
+                                          "process_cold_median_ms":  348,
+                                          "pss_30s_5x_median_mib":  37.53,
+                                          "pss_120s_5x_median_mib":  40.54,
+                                          "pss_post_nav_mib":  45.28,
+                                          "idle_cpu_pct":  0,
+                                          "gfxinfo_frames":  433,
+                                          "gfxinfo_non_janky_pct":  94.69,
+                                          "gfxinfo_p90_ms":  9,
+                                          "gfxinfo_p95_ms":  17
+                                      },
     "evidence_paths":  [
                            "app/build.gradle.kts",
-                           "app/gradle.lockfile",
-                           "gradle/libs.versions.toml",
-                           "specs/003-native-foundation/spec.md",
-                           "specs/003-native-foundation/plan.md",
-                           "specs/003-native-foundation/tasks.md",
-                           "specs/003-native-foundation/requirements-traceability.md",
+                           "app/src/main/java/dev/launcherd/core/persistence/AtomicStateStore.kt",
+                           "app/src/main/java/dev/launcherd/core/widgets/WidgetReconciler.kt",
+                           "app/src/main/java/dev/launcherd/core/apps/AppIndexRepository.kt",
+                           "app/src/main/java/dev/launcherd/ui/LauncherRoot.kt",
+                           "app/src/main/java/dev/launcherd/MainActivity.kt",
+                           "app/src/androidTest/java/dev/launcherd/LauncherFoundationInstrumentedTest.kt",
                            "specs/003-native-foundation/benchmark-results.md",
-                           "specs/003-native-foundation/security-cost.md",
                            "specs/003-native-foundation/qa-report.md",
-                           "specs/003-native-foundation/evidence/a05-resolved-deps.txt",
-                           "specs/003-native-foundation/evidence/a07-moto-g20-real-app.txt"
+                           "specs/003-native-foundation/evidence/r1-api35-instrumentation.txt",
+                           "specs/003-native-foundation/evidence/r1-g20-instrumentation.txt",
+                           "specs/003-native-foundation/evidence/r1-moto-g20-benchmark.txt"
                        ],
     "blockers":  [
-                     "Interactive system-dialog UI subtests (HOME grant/deny/revoke, Widget bind/config/death) on API 30 \u0026 API 35 remain NOT_RUN (honestly reported; awaiting Judge disposition or L03-A-R1 instrumentation)",
+                     "Manual system dialogs (HOME role grant/deny/revoke and Widget bind/config system prompts) remain NOT_RUN (require physical owner touch or Judge disposition)",
                      "ChatGPT Judge final verdict on PR #4 required before merging L03-A or starting L03-B"
                  ],
-    "base_sha":  "e4df2308fe2b901a456a63b199e082e7119d0fc8"
+    "base_sha":  "d98cd6bff1c976dab60b31c765e2f0cea657e891"
 }
