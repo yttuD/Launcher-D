@@ -1,32 +1,44 @@
 {
-  "lot": "L03-B-R2",
+  "lot": "L03-B-R3",
   "pr_number": 5,
   "pr_url": "https://github.com/yttuD/Launcher-D/pull/5",
   "branch": "feature/l03-b-functional-home",
   "cost_usd": 0,
   "moto_g35_touched": false,
-  "b0_checkpoint_sha": "2398f28282592b48bf297571601d9ae6a56a2eac",
-  "evidence_sha": "5f1c1acaea51b7960379893b4ac4eaf99f0281c4",
+  "b0_checkpoint_sha_historical": "2398f28282592b48bf297571601d9ae6a56a2eac",
+  "evidence_sha": "e129385352a3e58174a025ccb7f4c8813792231d",
   "apk_hashes_sha256": {
-    "experimental_release": "f32c14d45a2ba2d0a8844d6534172a122cd9dc83d54853a0f833e8b05d8dd94d",
-    "stable_release_unsigned": "ff335790f2cc39dc7b65f775e1f2c7564d0a60fdb0bdb8be2b5ecdc0e43c1779"
+    "experimental_release": "4d8f7eded8461bd3322c3c99bfd85ff93f03154e07ed770bc593fec05bba3057",
+    "stable_release_unsigned": "55ee2fff21ffd1ca37f0794c687fbb7da0757d132bd1837ddf0b88279cb9cba7"
   },
   "goals_status": {
-    "G1_single_source_state_and_tx": "PASS",
-    "G2_complete_dhome_icons_and_200_a11y": "PASS",
-    "G3_acceptance_evidence_and_docs": "PARTIAL_WITH_HONEST_NOT_RUN"
+    "V1_g20_r8_actual_apk_regression": "PASS",
+    "V1_api35_os_dialogs": "BLOCKED_OR_NOT_RUN",
+    "V2_coordinator_icon_hardening_and_tests": "PASS",
+    "V3_evidence_and_docs_sync": "PASS"
   },
   "tests": {
-    "jvm_unit_experimental_debug": { "passed": 28, "failed": 0, "skipped": 0 },
-    "jvm_unit_stable_debug": { "passed": 28, "failed": 0, "skipped": 0 },
-    "android_instrumented_api35_emulator": { "passed": 3, "failed": 0, "skipped": 0, "device": "launcher_d_api35 (API 35)" },
+    "jvm_unit_experimental_debug": { "passed": 29, "failed": 0, "skipped": 0 },
+    "jvm_unit_stable_debug": { "passed": 29, "failed": 0, "skipped": 0 },
+    "android_instrumented_api35_emulator": { "passed": 4, "failed": 0, "skipped": 0, "device": "launcher_d_api35 (API 35)" },
     "strict_lint": { "experimentalDebug": "PASS", "stableRelease": "PASS" },
-    "osv_vulnerability_scan": { "status": "QUERIED_OK", "dependencies": 82, "findings": 0 }
+    "osv_vulnerability_scan_historical_r1": { "status": "QUERIED_OK", "dependencies": 82, "findings": 0 }
   },
-  "moto_g20_r8_regression_history": {
-    "l03_b_baseline": { "cold_median_ms": 505, "pss_30s_mib": 40.22, "non_jank_pct": 94.93, "p95_ms": 16 },
-    "l03_b_r1": { "cold_median_ms": 443, "pss_30s_mib": 71.14, "non_jank_pct": 94.42, "p95_ms": 17 },
-    "l03_b_r2": "NOT_RUN (Moto G20 wireless ADB disconnected after emulator shutdown)"
+  "moto_g20_r8_regression_fresh_r3": {
+    "apk_sha256": "4d8f7eded8461bd3322c3c99bfd85ff93f03154e07ed770bc593fec05bba3057",
+    "install_status": "Performing Streamed Install Success",
+    "cold_start_first_ms": 1680,
+    "cold_start_ms_runs": [1680, 430, 427, 409, 419],
+    "cold_start_median_ms": 427,
+    "pss_30s_kb": 46717,
+    "pss_30s_mib": 45.62,
+    "pss_post_cycles_15s_rest_kb": 54627,
+    "pss_post_cycles_15s_rest_mib": 53.35,
+    "gfxinfo_total_frames": 315,
+    "gfxinfo_janky_frames": 17,
+    "gfxinfo_non_jank_pct": 94.60,
+    "gfxinfo_p95_ms": 17,
+    "stock_home_intact": true
   },
   "screenshots": [
     "specs/004-functional-home/evidence/screenshots/api35-01-home-normal.png",
@@ -35,7 +47,6 @@
     "specs/004-functional-home/evidence/screenshots/api35-04-font-200.png"
   ],
   "open_limitations": [
-    "Interactive OS HOME role and widget bind/config dialogs on API 35 emulator not automated by UIAutomator (physical Moto G20 manual flows previously accepted in L03-A-R2).",
-    "Moto G20 R8 regression not re-run on R2 APK because wireless ADB mDNS disconnected; R1 G20 R8 regression and L03-B baseline preserved in benchmark-results.md."
+    "Interactive OS HOME role and widget bind/config dialogs on API 35 emulator (320x640 compact viewport) remained BLOCKED/NOT_RUN via headless UIAutomator; physical Moto G20 manual flows were previously accepted in L03-A-R2."
   ]
 }

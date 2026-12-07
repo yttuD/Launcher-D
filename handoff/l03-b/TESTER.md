@@ -1,13 +1,16 @@
-# Handoff — TESTER (L03-B-R2)
+# Handoff — TESTER (L03-B-R3)
 
-- **Lote:** `L03-B-R2`
-- **B0 Checkpoint SHA:** `2398f28282592b48bf297571601d9ae6a56a2eac`
-- **L03-B-R2 Evidence SHA:** `5f1c1acaea51b7960379893b4ac4eaf99f0281c4`
+- **Lote:** `L03-B-R3`
+- **L03-B-R3 Evidence SHA:** `e129385352a3e58174a025ccb7f4c8813792231d`
 
 ## Resultados reales ejecutados
-- **JVM Unit (`experimentalDebug` + `stableDebug`, sin `--write-locks`):** `28/28` PASS por variante (`56` ejecuciones, `0` fallos). Incluye `saveLayoutSurvivesActivityRecreationAndSubsequentWidgetBind`, `invalidFavoriteKeyFormatRejected` y `explicitlyEmptyDockRoundTripsWithoutAutoRefill`.
-- **Android Instrumented (`launcher_d_api35`, API 35):** `3/3` PASS (`0` fallos, `0` omitidos). Incluye `editModeSaveEmptyDockAndAddPageSurviveActivityRecreation` (UI real: Editar -> + Página -> Guardar -> `Dock vacío` -> `scenario.recreate()` en el mismo proceso -> conserva `dockConfigured=true`, `0` favoritos y `1` página extra).
-- **Lint estricto (`experimentalDebug` + `stableRelease`):** PASS.
-- **Release R8 APKs:** `experimentalRelease` (`f32c14d4...`) y `stableRelease` unsigned (`ff335790...`) PASS.
-- **Capturas nativas reales (API 35, verificadas visualmente):** cero truncamiento de `Guardar` en `api35-02-edit-mode.png` y cero truncamiento de `Editar` / `Control` a 200% en `api35-04-font-200.png`.
-- **Limitaciones honestas (`NOT_RUN`):** diálogos OS interactivos HOME/Widget en emulador API 35 no automatizados; regresión R8 en Moto G20 no re-ejecutada en R2 por desconexión mDNS (histórico L03-B y R1 preservado en `benchmark-results.md`).
+- **Regresión R8 FRESCA en Moto G20 físico sobre APK R3 (`4d8f7eded8461bd3322c3c99bfd85ff93f03154e07ed770bc593fec05bba3057`):**
+  - `INSTALL=Performing Streamed Install Success`
+  - Cold start: 1.º `1680 ms` (separado), mediana 5x **`427 ms`** (`1680, 430, 427, 409, 419 ms`) — PASS (`<= 800 ms`)
+  - 30s PSS: **`45.62 MiB`** (`46,717 KB`); post-5 ciclos swipe + 15s reposo: **`53.35 MiB`** (`54,627 KB`) — PASS (`<= 150 MiB`, bajo aviso `120 MiB`)
+  - `gfxinfo`: `315` frames, `17` janky (**`94.60%` non-jank**, `p95 = 17 ms`, proxy `NEAR_GATE`)
+  - Stock Motorola HOME intacto (`android/com.android.internal.app.ResolverActivity`)
+- **JVM Unit (`experimentalDebug` + `stableDebug`, sin `--write-locks`):** `29/29` PASS por variante (`58` ejecuciones, `0` fallos).
+- **Android Instrumented (`launcher_d_api35`, API 35):** `4/4` PASS (`launchesHomeNavigatesPagesOpensDrawerAndBackReturnsHome`, `startupReconciliationLeavesZeroLeakedWidgetIdsAndStoreReady`, `editModeSaveEmptyDockAndAddPageSurviveActivityRecreation`, `editModeCancelPreservesPreviousSavedState`).
+- **Lint estricto (`experimentalDebug` + `stableRelease`) + Release R8 + Stable unsigned (`55ee2fff...`):** PASS.
+- **Limitación honesta (`BLOCKED / NOT_RUN`):** Diálogos interactivos OS de rol HOME y bind/config de widget en emulador API 35 (viewport compacto 320x640 headless) no completados por UIAutomator; flujos físicos equivalentes en Moto G20 ya aceptados en L03-A-R2.
