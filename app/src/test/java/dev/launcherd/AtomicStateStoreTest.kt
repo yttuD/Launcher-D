@@ -94,6 +94,32 @@ class AtomicStateStoreTest {
         assertEquals(LauncherState(), loaded.state)
     }
 
+    @Test
+    fun ioFailureOnPrimaryFailsClosedWithoutBackupFallback() {
+        val store = AtomicStateStore(tmp.root)
+        assertTrue(store.mutateSync { it.copy(hostedWidgetId = 4) }.isSuccess)
+        assertTrue(store.mutateSync { it.copy(hostedWidgetId = 5) }.isSuccess)
+        // Replace primary with a directory to force IoFailure ("Not a regular file")
+        val primary = File(tmp.root, "launcher_state.dat")
+        primary.delete()
+        primary.mkdirs()
+        val outcome = store.loadSync()
+        assertTrue(outcome is dev.launcherd.core.persistence.LoadOutcome.IoError)
+        assertTrue(store.mutateSync { it.copy(themeId = "obsidian") }.isFailure)
+    }
+
+    @Test
+    fun invalidPendingPhaseWithoutIdRejected() {
+        val store = AtomicStateStore(tmp.root)
+        val res = store.mutateSync {
+            it.copy(
+                pendingWidgetId = LauncherState.INVALID_WIDGET_ID,
+                pendingPhase = dev.launcherd.core.persistence.PendingWidgetPhase.BINDING
+            )
+        }
+        assertTrue(res.isFailure)
+    }
+
     private fun sha256(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
 }

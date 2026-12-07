@@ -47,19 +47,19 @@ class AtomicStateStore(private val baseDir: File) {
     fun loadSync(): LoadOutcome {
         val p = parseAndVerify(primaryFile)
         val b = parseAndVerify(backupFile)
-        // Protect unsupported future schema in EITHER primary OR backup (read-only mode)
+        // Fail closed on FutureSchema OR IoFailure in primary/backup (never silently overwrite or fallback on I/O error)
         if (p is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(p.version)
         if (b is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(b.version)
+        if (p is ParseResult.IoFailure) return LoadOutcome.IoError(p.reason)
         if (p is ParseResult.Ok) {
             cachedState = p.state
             return LoadOutcome.Loaded(p.state, recoveredFromBackup = false)
         }
+        if (b is ParseResult.IoFailure) return LoadOutcome.IoError(b.reason)
         if (b is ParseResult.Ok) {
             cachedState = b.state
             return LoadOutcome.Loaded(b.state, recoveredFromBackup = true)
         }
-        if (p is ParseResult.IoFailure) return LoadOutcome.IoError(p.reason)
-        if (b is ParseResult.IoFailure) return LoadOutcome.IoError(b.reason)
         val def = LauncherState()
         cachedState = def
         return LoadOutcome.Loaded(def, recoveredFromBackup = false)
@@ -72,15 +72,16 @@ class AtomicStateStore(private val baseDir: File) {
         if (p is ParseResult.FutureSchema || b is ParseResult.FutureSchema) {
             throw IllegalStateException("Refusing to overwrite unsupported future schema")
         }
+        if (p is ParseResult.IoFailure || b is ParseResult.IoFailure) {
+            throw IllegalStateException("Refusing to write while storage has I/O error")
+        }
         val current = cachedState ?: when {
             p is ParseResult.Ok -> p.state
             b is ParseResult.Ok -> b.state
             else -> LauncherState()
         }
         val next = transform(current)
-        if (next.schemaVersion != LauncherState.CURRENT_SCHEMA_VERSION) {
-            throw IllegalArgumentException("Invalid schemaVersion: ${next.schemaVersion}")
-        }
+        validateState(next)
         baseDir.mkdirs()
         if (p is ParseResult.Ok) {
             writeAtomic(backupFile, envelopeFor(p.state))
@@ -88,6 +89,17 @@ class AtomicStateStore(private val baseDir: File) {
         writeAtomic(primaryFile, envelopeFor(next))
         cachedState = next
         next
+    }
+
+    private fun validateState(s: LauncherState) {
+        require(s.schemaVersion == LauncherState.CURRENT_SCHEMA_VERSION) { "Invalid schemaVersion" }
+        require(s.widgetHeightDp in 60..400) { "widgetHeightDp out of bounds" }
+        if (s.pendingWidgetId == LauncherState.INVALID_WIDGET_ID) {
+            require(s.pendingPhase == PendingWidgetPhase.NONE) { "pendingPhase must be NONE when pendingWidgetId is INVALID" }
+        }
+        if (s.hostedWidgetId != LauncherState.INVALID_WIDGET_ID && s.pendingWidgetId != LauncherState.INVALID_WIDGET_ID) {
+            require(s.hostedWidgetId != s.pendingWidgetId) { "hostedWidgetId and pendingWidgetId cannot collide" }
+        }
     }
 
     fun loadAsync(onResult: (LoadOutcome) -> Unit) {
