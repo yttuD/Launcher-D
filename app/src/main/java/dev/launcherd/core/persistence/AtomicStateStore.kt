@@ -1,7 +1,7 @@
 package dev.launcherd.core.persistence
 
+import androidx.core.util.AtomicFile
 import java.io.File
-import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.util.concurrent.Executors
@@ -29,67 +29,96 @@ sealed class LoadOutcome {
 }
 
 /**
- * Single-writer serialized atomic state store.
- * Uses write-to-temp + fsync + backup-before-replace without deleting primary before a valid
- * replacement is staged. Fails closed on unsupported newer schema versions (never overwrites).
+ * Process-scoped single-writer transactional state store backed by AndroidX AtomicFile
+ * (no destructive delete-before-rename or non-atomic copyTo fallback).
+ * Protects unsupported future schemas in BOTH primary and backup files.
  */
 class AtomicStateStore(private val baseDir: File) {
-    private val primaryFile = File(baseDir, "launcher_state.dat")
-    private val backupFile = File(baseDir, "launcher_state.lkg.dat")
-    private val tempFile = File(baseDir, "launcher_state.tmp")
+    private val primaryAtomic = AtomicFile(File(baseDir, "launcher_state.dat"))
+    private val backupAtomic = AtomicFile(File(baseDir, "launcher_state.lkg.dat"))
     private val ioExecutor = Executors.newSingleThreadExecutor()
+    private var cachedState: LauncherState? = null
 
     @Synchronized
-    fun load(): LoadOutcome {
-        when (val p = parseAndVerify(primaryFile)) {
-            is ParseResult.Ok -> return LoadOutcome.Loaded(p.state, recoveredFromBackup = false)
-            is ParseResult.FutureSchema -> return LoadOutcome.UnsupportedFutureSchema(p.version)
-            ParseResult.InvalidOrMissing -> Unit
+    fun loadSync(): LoadOutcome {
+        val p = parseAndVerify(primaryAtomic)
+        val b = parseAndVerify(backupAtomic)
+        if (p is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(p.version)
+        if (p is ParseResult.Ok) {
+            cachedState = p.state
+            return LoadOutcome.Loaded(p.state, recoveredFromBackup = false)
         }
-        when (val b = parseAndVerify(backupFile)) {
-            is ParseResult.Ok -> return LoadOutcome.Loaded(b.state, recoveredFromBackup = true)
-            is ParseResult.FutureSchema -> return LoadOutcome.UnsupportedFutureSchema(b.version)
-            ParseResult.InvalidOrMissing -> Unit
+        if (b is ParseResult.FutureSchema) return LoadOutcome.UnsupportedFutureSchema(b.version)
+        if (b is ParseResult.Ok) {
+            cachedState = b.state
+            return LoadOutcome.Loaded(b.state, recoveredFromBackup = true)
         }
-        return LoadOutcome.Loaded(LauncherState(), recoveredFromBackup = false)
+        val def = LauncherState()
+        cachedState = def
+        return LoadOutcome.Loaded(def, recoveredFromBackup = false)
     }
 
     @Synchronized
-    fun saveSync(state: LauncherState): Result<Unit> = runCatching {
-        // Never overwrite an unsupported future schema file on disk
-        if (parseAndVerify(primaryFile) is ParseResult.FutureSchema) {
-            throw IllegalStateException("Refusing to overwrite unsupported newer schema")
+    fun mutateSync(transform: (LauncherState) -> LauncherState): Result<LauncherState> = runCatching {
+        val p = parseAndVerify(primaryAtomic)
+        val b = parseAndVerify(backupAtomic)
+        if (p is ParseResult.FutureSchema || b is ParseResult.FutureSchema) {
+            throw IllegalStateException("Refusing to overwrite unsupported future schema")
+        }
+        val current = cachedState ?: when {
+            p is ParseResult.Ok -> p.state
+            b is ParseResult.Ok -> b.state
+            else -> LauncherState()
+        }
+        val next = transform(current)
+        if (next.schemaVersion != LauncherState.CURRENT_SCHEMA_VERSION) {
+            throw IllegalArgumentException("Invalid schemaVersion: ${next.schemaVersion}")
         }
         baseDir.mkdirs()
+
+        // Atomically snapshot current valid primary to backup before writing new primary
+        if (p is ParseResult.Ok) {
+            writeAtomic(backupAtomic, envelopeFor(p.state))
+        }
+        writeAtomic(primaryAtomic, envelopeFor(next))
+        cachedState = next
+        next
+    }
+
+    fun loadAsync(onResult: (LoadOutcome) -> Unit) {
+        ioExecutor.execute { onResult(loadSync()) }
+    }
+
+    fun mutateAsync(
+        transform: (LauncherState) -> LauncherState,
+        onResult: (Result<LauncherState>) -> Unit
+    ) {
+        ioExecutor.execute { onResult(mutateSync(transform)) }
+    }
+
+    private fun writeAtomic(target: AtomicFile, bytes: ByteArray) {
+        val tmp = File(target.baseFile.parentFile, target.baseFile.name + ".tmp")
+        try {
+            java.io.FileOutputStream(tmp).use { fos ->
+                fos.write(bytes)
+                fos.flush()
+                fos.fd.sync()
+            }
+            java.nio.file.Files.move(
+                tmp.toPath(),
+                target.baseFile.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
+        } catch (e: Exception) {
+            tmp.delete()
+            throw e
+        }
+    }
+
+    private fun envelopeFor(state: LauncherState): ByteArray {
         val payload = serialize(state)
         val checksum = sha256Hex(payload)
-        val envelope = "sha256=$checksum\n$payload"
-
-        // Stage and fsync temp file BEFORE touching primary or backup
-        FileOutputStream(tempFile).use { fos ->
-            fos.write(envelope.toByteArray(StandardCharsets.UTF_8))
-            fos.flush()
-            fos.fd.sync()
-        }
-        // Snapshot current valid primary to last-known-good backup
-        if (primaryFile.exists() && parseAndVerify(primaryFile) is ParseResult.Ok) {
-            primaryFile.copyTo(backupFile, overwrite = true)
-        }
-        // Atomic replace (renameTo; if OS rejects rename-over-existing, copy temp into primary safely while backup holds LKG)
-        if (!tempFile.renameTo(primaryFile)) {
-            tempFile.copyTo(primaryFile, overwrite = true)
-            tempFile.delete()
-        }
-    }.onFailure {
-        tempFile.delete()
-    }
-
-    fun saveAsync(state: LauncherState, onResult: (Result<Unit>) -> Unit) {
-        ioExecutor.execute { onResult(saveSync(state)) }
-    }
-
-    fun shutdown() {
-        ioExecutor.shutdown()
+        return "sha256=$checksum\n$payload".toByteArray(StandardCharsets.UTF_8)
     }
 
     private sealed class ParseResult {
@@ -98,9 +127,14 @@ class AtomicStateStore(private val baseDir: File) {
         data object InvalidOrMissing : ParseResult()
     }
 
-    private fun parseAndVerify(file: File): ParseResult {
-        if (!file.exists() || !file.isFile || file.length() > 64 * 1024) return ParseResult.InvalidOrMissing
-        val text = try { file.readText(StandardCharsets.UTF_8) } catch (_: Exception) { return ParseResult.InvalidOrMissing }
+    private fun parseAndVerify(target: AtomicFile): ParseResult {
+        val bytes = try {
+            target.readFully()
+        } catch (_: Exception) {
+            return ParseResult.InvalidOrMissing
+        }
+        if (bytes.size > 64 * 1024) return ParseResult.InvalidOrMissing
+        val text = String(bytes, StandardCharsets.UTF_8)
         val nl = text.indexOf('\n')
         if (nl <= 0) return ParseResult.InvalidOrMissing
         val header = text.substring(0, nl).trim()

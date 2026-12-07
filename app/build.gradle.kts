@@ -63,8 +63,21 @@ android {
     lint {
         abortOnError = true
         warningsAsErrors = false
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+configurations.matching {
+    it.name in setOf(
+        "experimentalReleaseRuntimeClasspath",
+        "experimentalDebugRuntimeClasspath",
+        "stableReleaseRuntimeClasspath"
+    )
+}.configureEach {
+    resolutionStrategy.activateDependencyLocking()
 }
 
 dependencies {

@@ -10,6 +10,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class AtomicStateStoreTest {
     @get:Rule
@@ -18,35 +20,47 @@ class AtomicStateStoreTest {
     @Test
     fun saveAndLoadRoundTrip() {
         val store = AtomicStateStore(tmp.root)
-        val expected = LauncherState(themeId = "obsidian", hostedWidgetId = 42, widgetHeightDp = 200)
-        assertTrue(store.saveSync(expected).isSuccess)
-        val loaded = store.load() as LoadOutcome.Loaded
-        assertEquals(expected, loaded.state)
+        val res = store.mutateSync { it.copy(themeId = "obsidian", hostedWidgetId = 42, widgetHeightDp = 200) }
+        assertTrue(res.isSuccess)
+        val loaded = store.loadSync() as LoadOutcome.Loaded
+        assertEquals("obsidian", loaded.state.themeId)
+        assertEquals(42, loaded.state.hostedWidgetId)
+        assertEquals(200, loaded.state.widgetHeightDp)
     }
 
     @Test
     fun corruptPrimaryRollsBackToLastKnownGood() {
         val store = AtomicStateStore(tmp.root)
-        val good = LauncherState(themeId = "orca", hostedWidgetId = 7, widgetHeightDp = 120)
-        assertTrue(store.saveSync(good).isSuccess)
-        assertTrue(store.saveSync(good.copy(widgetHeightDp = 200)).isSuccess)
+        assertTrue(store.mutateSync { it.copy(hostedWidgetId = 7, widgetHeightDp = 120) }.isSuccess)
+        assertTrue(store.mutateSync { it.copy(widgetHeightDp = 200) }.isSuccess)
         File(tmp.root, "launcher_state.dat").writeText("sha256=bad\ntruncated")
-        val outcome = store.load() as LoadOutcome.Loaded
+        val outcome = store.loadSync() as LoadOutcome.Loaded
         assertTrue(outcome.recoveredFromBackup)
         assertEquals(7, outcome.state.hostedWidgetId)
         assertEquals(120, outcome.state.widgetHeightDp)
     }
 
     @Test
-    fun unsupportedFutureSchemaFailsClosedAndIsNeverOverwritten() {
+    fun unsupportedFutureSchemaInBackupFailsClosedAndIsNeverOverwritten() {
         val payload = "schemaVersion=99\nthemeId=orca\nhostedWidgetId=5\nwidgetHeightDp=120"
-        val hash = sha256(payload)
-        File(tmp.root, "launcher_state.dat").writeText("sha256=$hash\n$payload")
+        File(tmp.root, "launcher_state.lkg.dat").writeText("sha256=${sha256(payload)}\n$payload")
         val store = AtomicStateStore(tmp.root)
-        val outcome = store.load()
+        val outcome = store.loadSync()
         assertTrue(outcome is LoadOutcome.UnsupportedFutureSchema)
         assertEquals(99, (outcome as LoadOutcome.UnsupportedFutureSchema).foundVersion)
-        assertTrue(store.saveSync(LauncherState()).isFailure)
+        assertTrue(store.mutateSync { it.copy(themeId = "obsidian") }.isFailure)
+    }
+
+    @Test
+    fun serialAsyncMutationsPreserveAllUpdates() {
+        val store = AtomicStateStore(tmp.root)
+        val latch = CountDownLatch(5)
+        for (i in 1..5) {
+            store.mutateAsync({ it.copy(widgetHeightDp = it.widgetHeightDp + 10) }) { latch.countDown() }
+        }
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        val loaded = (store.loadSync() as LoadOutcome.Loaded).state
+        assertEquals(170, loaded.widgetHeightDp)
     }
 
     @Test
@@ -54,7 +68,7 @@ class AtomicStateStoreTest {
         val payload = "schemaVersion=0\nthemeId=titanium\nhostedWidgetId=15\nwidgetHeightDp=160"
         File(tmp.root, "launcher_state.dat").writeText("sha256=${sha256(payload)}\n$payload")
         val store = AtomicStateStore(tmp.root)
-        val loaded = (store.load() as LoadOutcome.Loaded).state
+        val loaded = (store.loadSync() as LoadOutcome.Loaded).state
         assertEquals(LauncherState.CURRENT_SCHEMA_VERSION, loaded.schemaVersion)
         assertEquals("titanium", loaded.themeId)
         assertEquals(15, loaded.hostedWidgetId)

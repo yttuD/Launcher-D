@@ -31,24 +31,26 @@ import java.util.Date
 import java.util.Locale
 
 private const val WIDGET_HOST_ID = 0xD03A
-private const val KEY_ACTIVE_WIDGET_TX = "active_widget_tx"
+private const val KEY_ACTIVE_WIDGET_TX_ID = "active_widget_tx_id"
 
 class MainActivity : ComponentActivity() {
-    private lateinit var stateStore: AtomicStateStore
+    private val stateStore: AtomicStateStore
+        get() = (application as LauncherApp).stateStore
+
     private lateinit var appIndex: AppIndexRepository
     private lateinit var widgetManager: AppWidgetManager
     private lateinit var widgetHost: AppWidgetHost
 
     private val launcherState = mutableStateOf(LauncherState())
     private val appsState = mutableStateOf<List<AppEntry>>(emptyList())
-    private val statusState = mutableStateOf("Listo (L03-A-R1)")
+    private val statusState = mutableStateOf("Listo (L03-A-R2)")
     private val showDrawerState = mutableStateOf(false)
     private val currentPageState = mutableIntStateOf(1)
     private val backHomeSignalState = mutableIntStateOf(0)
     private val timeTextState = mutableStateOf(formatTime())
     private val dateTextState = mutableStateOf(formatDate())
     private var measuredWidgetWidthDp: Int = 280
-    private var activeWidgetTx: Boolean = false
+    private var activeTxWidgetId: Int = LauncherState.INVALID_WIDGET_ID
 
     private val timeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -60,8 +62,16 @@ class MainActivity : ComponentActivity() {
     private val bindLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val st = launcherState.value
         val pending = st.pendingWidgetId
-        if (res.resultCode == Activity.RESULT_OK && pending != LauncherState.INVALID_WIDGET_ID) {
-            completeBind(pending)
+        val returnedId = res.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, LauncherState.INVALID_WIDGET_ID)
+            ?: LauncherState.INVALID_WIDGET_ID
+        val idMatches = returnedId == pending || (returnedId == LauncherState.INVALID_WIDGET_ID && res.resultCode == Activity.RESULT_OK)
+        if (res.resultCode == Activity.RESULT_OK &&
+            st.pendingPhase == PendingWidgetPhase.BINDING &&
+            pending != LauncherState.INVALID_WIDGET_ID &&
+            idMatches &&
+            pending in widgetHost.appWidgetIds
+        ) {
+            completeBind(pending, st.pendingProvider)
         } else {
             cancelPending("Vinculación de widget cancelada")
         }
@@ -70,9 +80,16 @@ class MainActivity : ComponentActivity() {
     private val configLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         val st = launcherState.value
         val pending = st.pendingWidgetId
-        val returnedId = res.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pending) ?: pending
-        if (res.resultCode == Activity.RESULT_OK && pending != LauncherState.INVALID_WIDGET_ID && returnedId == pending) {
-            commitWidget(pending)
+        val returnedId = res.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, LauncherState.INVALID_WIDGET_ID)
+            ?: LauncherState.INVALID_WIDGET_ID
+        // Strictly require returned EXTRA_APPWIDGET_ID == pending (never default missing ID to pending!)
+        if (res.resultCode == Activity.RESULT_OK &&
+            st.pendingPhase == PendingWidgetPhase.CONFIGURING &&
+            pending != LauncherState.INVALID_WIDGET_ID &&
+            returnedId == pending &&
+            pending in widgetHost.appWidgetIds
+        ) {
+            commitWidget(pending, st.pendingProvider)
         } else {
             cancelPending("Configuración de widget cancelada")
         }
@@ -84,35 +101,58 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        stateStore = AtomicStateStore(filesDir)
         widgetManager = AppWidgetManager.getInstance(this)
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
-        activeWidgetTx = savedInstanceState?.getBoolean(KEY_ACTIVE_WIDGET_TX, false) ?: false
+        activeTxWidgetId = savedInstanceState?.getInt(KEY_ACTIVE_WIDGET_TX_ID, LauncherState.INVALID_WIDGET_ID)
+            ?: LauncherState.INVALID_WIDGET_ID
 
-        when (val outcome = stateStore.load()) {
-            is LoadOutcome.UnsupportedFutureSchema -> {
-                statusState.value = "Esquema v${outcome.foundVersion} no soportado (solo lectura)"
-            }
-            is LoadOutcome.Loaded -> {
-                if (outcome.recoveredFromBackup) statusState.value = "Estado recuperado desde respaldo"
-                val reconciled = WidgetReconciler.reconcile(
-                    state = outcome.state,
-                    hostAllocatedIds = widgetHost.appWidgetIds,
-                    hasActiveInFlightTx = activeWidgetTx,
-                    hasValidProvider = { id -> widgetManager.getAppWidgetInfo(id) != null }
-                )
-                for (orphanId in reconciled.ownedOrphanIdsToDelete) {
-                    runCatching { widgetHost.deleteAppWidgetId(orphanId) }
+        // Off-main-thread initial load + startup orphan reconciliation (delete ONLY after durable commit)
+        stateStore.loadAsync { outcome ->
+            when (outcome) {
+                is LoadOutcome.UnsupportedFutureSchema -> runOnUiThread {
+                    if (!isDestroyed) statusState.value = "Esquema v${outcome.foundVersion} no soportado (solo lectura)"
                 }
-                launcherState.value = reconciled.nextState
-                if (reconciled.nextState != outcome.state) {
-                    stateStore.saveAsync(reconciled.nextState) {}
+                is LoadOutcome.Loaded -> {
+                    val hasActiveTx = activeTxWidgetId != LauncherState.INVALID_WIDGET_ID &&
+                        activeTxWidgetId == outcome.state.pendingWidgetId
+                    val reconciled = WidgetReconciler.reconcile(
+                        state = outcome.state,
+                        hostAllocatedIds = widgetHost.appWidgetIds,
+                        hasActiveInFlightTx = hasActiveTx,
+                        hasValidProvider = { id -> widgetManager.getAppWidgetInfo(id) != null }
+                    )
+                    if (reconciled.nextState != outcome.state) {
+                        stateStore.mutateAsync({ reconciled.nextState }) { res ->
+                            runOnUiThread {
+                                if (isDestroyed) return@runOnUiThread
+                                res.onSuccess { saved ->
+                                    launcherState.value = saved
+                                    for (orphanId in reconciled.ownedOrphanIdsToDelete) {
+                                        runCatching { widgetHost.deleteAppWidgetId(orphanId) }
+                                    }
+                                    if (outcome.recoveredFromBackup) statusState.value = "Estado recuperado desde respaldo"
+                                }.onFailure {
+                                    launcherState.value = outcome.state
+                                    statusState.value = "Error al reconciliar estado"
+                                }
+                            }
+                        }
+                    } else {
+                        runOnUiThread {
+                            if (isDestroyed) return@runOnUiThread
+                            launcherState.value = reconciled.nextState
+                            for (orphanId in reconciled.ownedOrphanIdsToDelete) {
+                                runCatching { widgetHost.deleteAppWidgetId(orphanId) }
+                            }
+                            if (outcome.recoveredFromBackup) statusState.value = "Estado recuperado desde respaldo"
+                        }
+                    }
                 }
             }
         }
 
         appIndex = AppIndexRepository(this) { list ->
-            runOnUiThread { appsState.value = list }
+            runOnUiThread { if (!isDestroyed) appsState.value = list }
         }
         appIndex.start()
 
@@ -162,7 +202,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_ACTIVE_WIDGET_TX, activeWidgetTx)
+        outState.putInt(KEY_ACTIVE_WIDGET_TX_ID, activeTxWidgetId)
     }
 
     override fun onStart() {
@@ -186,18 +226,23 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         appIndex.stop()
-        stateStore.shutdown()
         super.onDestroy()
     }
 
-    private fun persistAndPublish(next: LauncherState, onCommitted: () -> Unit = {}) {
-        stateStore.saveAsync(next) { result ->
+    private fun mutateDurable(
+        transform: (LauncherState) -> LauncherState,
+        onError: () -> Unit = {},
+        onCommitted: (LauncherState) -> Unit = {}
+    ) {
+        stateStore.mutateAsync(transform) { result ->
             runOnUiThread {
-                result.onSuccess {
-                    launcherState.value = next
-                    onCommitted()
+                if (isDestroyed) return@runOnUiThread
+                result.onSuccess { saved ->
+                    launcherState.value = saved
+                    onCommitted(saved)
                 }.onFailure {
                     statusState.value = "Error al guardar estado (se conserva estado previo)"
+                    onError()
                 }
             }
         }
@@ -214,21 +259,30 @@ class MainActivity : ComponentActivity() {
 
     private fun startSyntheticWidgetBind() {
         if (!BuildConfig.IS_EXPERIMENTAL) return
-        if (activeWidgetTx || launcherState.value.pendingWidgetId != LauncherState.INVALID_WIDGET_ID) {
+        if (activeTxWidgetId != LauncherState.INVALID_WIDGET_ID ||
+            launcherState.value.pendingWidgetId != LauncherState.INVALID_WIDGET_ID
+        ) {
             statusState.value = "Operación de widget en curso"
             return
         }
         val provider = ComponentName(packageName, "dev.launcherd.experimental.SyntheticTestWidgetProvider")
         val id = widgetHost.allocateAppWidgetId()
-        activeWidgetTx = true
-        val pendingState = launcherState.value.copy(
-            pendingWidgetId = id,
-            pendingPhase = PendingWidgetPhase.BINDING,
-            pendingProvider = provider.flattenToShortString()
-        )
-        persistAndPublish(pendingState) {
+        activeTxWidgetId = id
+        mutateDurable(
+            transform = {
+                it.copy(
+                    pendingWidgetId = id,
+                    pendingPhase = PendingWidgetPhase.BINDING,
+                    pendingProvider = provider.flattenToShortString()
+                )
+            },
+            onError = {
+                activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
+                runCatching { widgetHost.deleteAppWidgetId(id) }
+            }
+        ) {
             if (widgetManager.bindAppWidgetIdIfAllowed(id, provider)) {
-                completeBind(id)
+                completeBind(id, provider.flattenToShortString())
             } else {
                 val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -239,15 +293,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun completeBind(id: Int) {
+    private fun completeBind(id: Int, expectedProvider: String) {
         val info = widgetManager.getAppWidgetInfo(id)
-        if (info == null) {
-            cancelPending("Proveedor de widget no disponible")
+        if (info == null || info.provider.flattenToShortString() != expectedProvider) {
+            cancelPending("Proveedor de widget no coincide o no disponible")
             return
         }
         if (info.configure != null) {
-            val next = launcherState.value.copy(pendingPhase = PendingWidgetPhase.CONFIGURING)
-            persistAndPublish(next) {
+            mutateDurable(
+                transform = { it.copy(pendingPhase = PendingWidgetPhase.CONFIGURING) },
+                onError = { cancelPending("Error al iniciar configuración de widget") }
+            ) {
                 val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
                     component = info.configure
                     putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
@@ -255,36 +311,54 @@ class MainActivity : ComponentActivity() {
                 configLauncher.launch(intent)
             }
         } else {
-            commitWidget(id)
+            commitWidget(id, expectedProvider)
         }
     }
 
-    private fun commitWidget(newId: Int) {
-        if (widgetManager.getAppWidgetInfo(newId) == null) {
+    private fun commitWidget(newId: Int, expectedProvider: String) {
+        val info = widgetManager.getAppWidgetInfo(newId)
+        if (info == null || info.provider.flattenToShortString() != expectedProvider || newId !in widgetHost.appWidgetIds) {
             cancelPending("Widget inválido tras configuración")
             return
         }
-        val (next, oldToDelete) = WidgetReconciler.prepareReplacementCommit(launcherState.value, newId)
-        persistAndPublish(next) {
-            activeWidgetTx = false
-            // Delete previous widget ONLY AFTER durable save succeeded
-            if (oldToDelete != null) runCatching { widgetHost.deleteAppWidgetId(oldToDelete) }
-            applyWidgetOptions(newId, next.widgetHeightDp)
+        var oldToDelete: Int? = null
+        mutateDurable(
+            transform = { cur ->
+                val (next, old) = WidgetReconciler.prepareReplacementCommit(cur, newId)
+                oldToDelete = old
+                next
+            },
+            onError = {
+                activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
+                runCatching { widgetHost.deleteAppWidgetId(newId) }
+            }
+        ) { saved ->
+            activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
+            // Delete previous widget ONLY AFTER durable commit succeeded
+            oldToDelete?.let { oldId ->
+                if (oldId in widgetHost.appWidgetIds) runCatching { widgetHost.deleteAppWidgetId(oldId) }
+            }
+            applyWidgetOptions(newId, saved.widgetHeightDp)
             statusState.value = "Widget #$newId activo"
         }
     }
 
     private fun cancelPending(msg: String) {
-        activeWidgetTx = false
         val pending = launcherState.value.pendingWidgetId
+        activeTxWidgetId = LauncherState.INVALID_WIDGET_ID
         if (pending != LauncherState.INVALID_WIDGET_ID) {
-            runCatching { widgetHost.deleteAppWidgetId(pending) }
-            val next = launcherState.value.copy(
-                pendingWidgetId = LauncherState.INVALID_WIDGET_ID,
-                pendingPhase = PendingWidgetPhase.NONE,
-                pendingProvider = ""
-            )
-            persistAndPublish(next) { statusState.value = msg }
+            mutateDurable(
+                transform = {
+                    it.copy(
+                        pendingWidgetId = LauncherState.INVALID_WIDGET_ID,
+                        pendingPhase = PendingWidgetPhase.NONE,
+                        pendingProvider = ""
+                    )
+                }
+            ) {
+                if (pending in widgetHost.appWidgetIds) runCatching { widgetHost.deleteAppWidgetId(pending) }
+                statusState.value = msg
+            }
         } else {
             statusState.value = msg
         }
@@ -294,8 +368,7 @@ class MainActivity : ComponentActivity() {
         val id = launcherState.value.hostedWidgetId
         if (id == LauncherState.INVALID_WIDGET_ID) return
         val nextH = if (launcherState.value.widgetHeightDp <= 120) 200 else 120
-        val next = launcherState.value.copy(widgetHeightDp = nextH)
-        persistAndPublish(next) {
+        mutateDurable(transform = { it.copy(widgetHeightDp = nextH) }) {
             applyWidgetOptions(id, nextH)
             statusState.value = "Widget #$id ajustado a ${nextH}dp"
         }
@@ -315,9 +388,8 @@ class MainActivity : ComponentActivity() {
     private fun removeHostedWidget() {
         val id = launcherState.value.hostedWidgetId
         if (id == LauncherState.INVALID_WIDGET_ID) return
-        val next = launcherState.value.copy(hostedWidgetId = LauncherState.INVALID_WIDGET_ID)
-        persistAndPublish(next) {
-            runCatching { widgetHost.deleteAppWidgetId(id) }
+        mutateDurable(transform = { it.copy(hostedWidgetId = LauncherState.INVALID_WIDGET_ID) }) {
+            if (id in widgetHost.appWidgetIds) runCatching { widgetHost.deleteAppWidgetId(id) }
             statusState.value = "Widget #$id eliminado"
         }
     }

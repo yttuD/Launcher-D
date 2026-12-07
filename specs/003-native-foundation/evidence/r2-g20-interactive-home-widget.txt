@@ -1,0 +1,29 @@
+# R03 Sanitized Physical Moto G20 Interactive HOME & Widget Evidence (2026-12-06)
+# Device: moto g(20) | Android 11 / API 30 | arm64-v8a | Wireless ADB (IP/port/serial REDACTED)
+# Build: dev.launcherd.experimental R8 (1.51 MiB, SHA256=56353ADADDEC83F516899290297D19FC9E232CAE97120075D3D6685551F8736C)
+# Mode: Owner-assisted physical system dialogs + ADB system state verification
+
+=== STEP 1-2: HOME ROLE DENY/CANCEL -> GRANT -> PHYSICAL HOME RETURN ===
+Owner action: Denied/cancelled initial RoleManager prompt (stock preserved), then granted ROLE_HOME to Launcher-D and pressed physical Home.
+ADB verification:
+HOME_GRANTED=dev.launcherd.experimental/dev.launcherd.MainActivity
+
+=== STEP 3-4: WIDGET BIND DENY/ALLOW, CONFIG CANCEL/CONFIRM, RESIZE ===
+Owner action: Cancelled system bind prompt, allowed bind then cancelled SyntheticWidgetConfigActivity, repeated and confirmed SyntheticWidgetConfigActivity, then tapped Resize (dp options updated).
+ADB verification (dumpsys appwidget):
+  host=HostId{user:0, app:11124, hostId:53306, pkg:dev.launcherd.experimental}
+  provider=ProviderId{user:0, app:11124, cmp:ComponentInfo{dev.launcherd.experimental/dev.launcherd.experimental.SyntheticTestWidgetProvider}}
+
+=== PROCESS DEATH & RECOVERY VIA HOME INTENT ===
+PID_BEFORE=4259
+am force-stop dev.launcherd.experimental -> PID_AFTER_FORCE_STOP=(none)
+am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -> Status: ok | Activity: dev.launcherd.experimental/dev.launcherd.MainActivity | TotalTime: 636 ms
+PID_AFTER_RECOVERY=11091
+Post-recovery dumpsys appwidget: single hostId:53306 + SyntheticTestWidgetProvider preserved (zero orphan IDs).
+
+=== STEP 5: RESTORE MOTOROLA STOCK HOME & CLEAN UNINSTALL ===
+Owner action: Opened HOME Settings and selected Moto App Launcher.
+ADB verification:
+HOME_RESTORED=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher
+adb uninstall dev.launcherd.experimental -> Success
+HOME_AFTER_UNINSTALL=com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher (INTACT)
