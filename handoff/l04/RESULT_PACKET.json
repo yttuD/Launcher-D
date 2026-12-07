@@ -1,42 +1,45 @@
 {
-  "lot": "L04-R1",
+  "lot": "L04-R2",
   "pr_number": 6,
   "pr_url": "https://github.com/yttuD/Launcher-D/pull/6",
   "branch": "feature/l04-organizer-search",
   "pr5_merge_sha": "b4ef0b12e28e8afcfa2c01aaec68c85fd14bebbf",
-  "evidence_sha": "56f1426a49f49f3d458effd878535ebc40b452f8",
+  "evidence_sha": "6ec5192e323b5b8e22800e29b51d5df850c6448f",
   "cost_usd": 0,
   "moto_g35_touched": false,
   "apk_hashes_sha256": {
-    "experimental_release": "39091e560c98ac84de3fdbbd6746e68020b36e1d13f855197f923dc1068b8f0c",
-    "stable_release_unsigned": "2829e61d1edf76b63fc02cdd548e0821210c39675a6d6b849e8704092612cc29"
+    "experimental_release": "19ec49948a28a455f2955e988ec5949c155afd4e9a36de321bb4328a0a7a1778",
+    "stable_release_unsigned": "f6600c17523e1e8a053bf8bdd0b069cef27b1a43e66113b4eed849e3845f090f"
   },
   "tests": {
     "jvm_unit_experimental_debug": { "passed": 33, "failed": 0, "skipped": 0 },
     "jvm_unit_stable_debug": { "passed": 33, "failed": 0, "skipped": 0 },
-    "android_instrumented_api35_emulator": { "passed": 4, "failed": 0, "skipped": 0, "device": "launcher_d_api35 (API 35)" },
+    "android_instrumented_api35_emulator": { "passed": 5, "failed": 0, "skipped": 0, "device": "launcher_d_api35 (API 35)" },
     "strict_lint": { "experimentalDebug": "PASS", "stableRelease": "PASS" }
   },
-  "moto_g20_r8_regression_fresh_l04_r1": {
-    "apk_sha256": "39091e560c98ac84de3fdbbd6746e68020b36e1d13f855197f923dc1068b8f0c",
+  "moto_g20_r8_regression_fresh_l04_r2": {
+    "apk_sha256": "19ec49948a28a455f2955e988ec5949c155afd4e9a36de321bb4328a0a7a1778",
     "install_status": "Performing Streamed Install Success",
-    "cold_start_first_ms": 1168,
-    "cold_start_ms_runs": [1168, 902, 620, 772, 501],
-    "cold_start_median_ms": 772,
-    "pss_30s_kb": 81456,
-    "pss_30s_mib": 79.55,
-    "pss_post_cycles_15s_rest_kb": 46464,
-    "pss_post_cycles_15s_rest_mib": 45.38,
+    "cold_start_first_ms": 2833,
+    "cold_start_5_subsequent_ms": [879, 417, 417, 479, 409],
+    "cold_start_subsequent_median_ms": 417,
+    "pss_30s_kb": 56061,
+    "pss_30s_mib": 54.75,
+    "pss_post_cycles_15s_rest_kb": 65965,
+    "pss_post_cycles_15s_rest_mib": 64.42,
     "gfxinfo_total_frames": 310,
-    "gfxinfo_janky_frames": 23,
-    "gfxinfo_non_jank_pct": 92.58,
-    "gfxinfo_p95_ms": 20,
+    "gfxinfo_janky_frames": 20,
+    "gfxinfo_non_jank_pct": 93.55,
+    "gfxinfo_p95_ms": 19,
     "stock_home_verified": "com.motorola.launcher3/com.android.launcher3.CustomizationPanelLauncher"
   },
-  "screenshots": [
+  "screenshots_verified_r2": [
+    "specs/005-organizer-search/evidence/screenshots/api35-l04-r2-control-gestures.png",
+    "specs/005-organizer-search/evidence/screenshots/api35-l04-r2-home-nav.png"
+  ],
+  "screenshots_historical_l04": [
     "specs/005-organizer-search/evidence/screenshots/api35-l04-organizer.png",
-    "specs/005-organizer-search/evidence/screenshots/api35-l04-search.png",
-    "specs/005-organizer-search/evidence/screenshots/api35-l04-r1-control-gestures.png"
+    "specs/005-organizer-search/evidence/screenshots/api35-l04-search.png"
   ],
   "deferred_gates": [
     "L05: Interactive OS HOME/widget dialogs on API 35 emulator and real widget picker",
