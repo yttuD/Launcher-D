@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -52,7 +53,22 @@ import dev.launcherd.core.persistence.LauncherState
 import dev.launcherd.core.search.SearchEngine
 import dev.launcherd.core.search.SearchResultItem
 import dev.launcherd.core.theme.ThemeTokens
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private fun parseColorHex(hex: String, fallback: Color): Color =
+    runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
+
+private fun categoryGlyph(iconKey: String): String = when (iconKey) {
+    "work" -> "◆"
+    "chat" -> "●"
+    "media" -> "▶"
+    "game" -> "★"
+    "tools" -> "⚙"
+    "folder" -> "▤"
+    else -> "■"
+}
 
 @Composable
 private fun OrcaButton(
@@ -278,12 +294,29 @@ fun LauncherRoot(
     }
     var selectedCategoryId by rememberSaveable { mutableStateOf(AppOrganizerEngine.CATEGORY_ALL) }
     var showCategoryEditor by rememberSaveable { mutableStateOf(false) }
+    var editingCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
     var newCategoryName by rememberSaveable { mutableStateOf("") }
     var newCategoryColor by rememberSaveable { mutableStateOf("#66FF00") }
     var newCategoryIcon by rememberSaveable { mutableStateOf("folder") }
     var pendingDeleteCatId by rememberSaveable { mutableStateOf<String?>(null) }
     var movingAppKey by rememberSaveable { mutableStateOf<String?>(null) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    // Off-main preindexing and cancelable latest-query-wins search (R2-C)
+    var preindexedApps by remember { mutableStateOf<List<SearchEngine.PreindexedApp>>(emptyList()) }
+    LaunchedEffect(apps) {
+        preindexedApps = withContext(Dispatchers.Default) { SearchEngine.preindexApps(apps) }
+    }
+    var searchResults by remember { mutableStateOf<List<SearchResultItem>>(emptyList()) }
+    LaunchedEffect(searchQuery, preindexedApps, effectiveCats) {
+        searchResults = if (searchQuery.isBlank()) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.Default) {
+                SearchEngine.searchPreindexed(searchQuery, preindexedApps, effectiveCats)
+            }
+        }
+    }
 
     fun executeGestureAction(action: GestureAction) {
         when (action) {
@@ -340,9 +373,11 @@ fun LauncherRoot(
                 }
             }
 
+            val customHorizontalOnHome = pagerState.currentPage == 1 &&
+                (gestures.swipeLeftHome != GestureAction.GO_CONTROL || gestures.swipeRightHome != GestureAction.GO_FEED)
             HorizontalPager(
                 state = pagerState,
-                userScrollEnabled = !isSaving,
+                userScrollEnabled = !isSaving && !customHorizontalOnHome,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -381,6 +416,28 @@ fun LauncherRoot(
                                                 if (accumulatedDrag <= -drawerDragThresholdPx) {
                                                     triggered = true
                                                     executeGestureAction(gestures.swipeUpHome)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                .pointerInput(editMode, isSaving, gestures, customHorizontalOnHome) {
+                                    if (!editMode && !isSaving && customHorizontalOnHome) {
+                                        var accX = 0f
+                                        var firedX = false
+                                        detectHorizontalDragGestures(
+                                            onDragStart = { accX = 0f; firedX = false },
+                                            onDragEnd = { accX = 0f; firedX = false },
+                                            onDragCancel = { accX = 0f; firedX = false }
+                                        ) { _, dragAmount ->
+                                            if (!firedX) {
+                                                accX += dragAmount
+                                                if (accX <= -drawerDragThresholdPx) {
+                                                    firedX = true
+                                                    executeGestureAction(gestures.swipeLeftHome)
+                                                } else if (accX >= drawerDragThresholdPx) {
+                                                    firedX = true
+                                                    executeGestureAction(gestures.swipeRightHome)
                                                 }
                                             }
                                         }
@@ -976,12 +1033,20 @@ fun LauncherRoot(
                                     inner()
                                 }
                             )
-                            OrcaButton("Crear", tokens, primary = true) {
+                            OrcaButton(if (editingCategoryId != null) "Guardar" else "Crear", tokens, primary = true) {
                                 val clean = newCategoryName.trim()
-                                if (clean.isNotEmpty() && effectiveCats.size < LauncherState.MAX_CATEGORIES &&
+                                val editId = editingCategoryId
+                                if (editId != null && clean.isNotEmpty()) {
+                                    val next = effectiveCats.map { c ->
+                                        if (c.id == editId) c.copy(name = clean, colorHex = newCategoryColor, iconKey = newCategoryIcon) else c
+                                    }
+                                    onSaveOrganizer(next, appCategoryOverrides, true)
+                                    editingCategoryId = null
+                                    newCategoryName = ""
+                                } else if (clean.isNotEmpty() && effectiveCats.size < LauncherState.MAX_CATEGORIES &&
                                     effectiveCats.none { it.name.equals(clean, ignoreCase = true) }
                                 ) {
-                                    val newId = "cat_${System.currentTimeMillis() % 100000}"
+                                    val newId = "cat_${effectiveCats.size + 1}_${clean.hashCode().and(0xFFF)}"
                                     val next = effectiveCats + AppCategory(newId, clean, newCategoryColor, newCategoryIcon)
                                     onSaveOrganizer(next, appCategoryOverrides, true)
                                     newCategoryName = ""
@@ -1006,8 +1071,22 @@ fun LauncherRoot(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                BasicText("${cat.name} (${cat.iconKey})", style = bodyStyle)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clip(CircleShape)
+                                            .background(parseColorHex(cat.colorHex, tokens.accentPrimary))
+                                    )
+                                    BasicText("${categoryGlyph(cat.iconKey)} ${cat.name}", style = bodyStyle)
+                                }
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    OrcaButton("Ren.", tokens, a11yLabel = "Renombrar ${cat.name}") {
+                                        editingCategoryId = cat.id
+                                        newCategoryName = cat.name
+                                        newCategoryColor = cat.colorHex
+                                        newCategoryIcon = cat.iconKey
+                                    }
                                     if (idx > 0) {
                                         OrcaButton("↑", tokens, a11yLabel = "Subir ${cat.name}") {
                                             val m = effectiveCats.toMutableList()
@@ -1106,10 +1185,11 @@ fun LauncherRoot(
                     ) { selectedCategoryId = AppOrganizerEngine.CATEGORY_UNCATEGORIZED }
                     for (cat in effectiveCats) {
                         OrcaButton(
-                            cat.name,
+                            "${categoryGlyph(cat.iconKey)} ${cat.name}",
                             tokens,
                             primary = selectedCategoryId == cat.id,
-                            isSelected = selectedCategoryId == cat.id
+                            isSelected = selectedCategoryId == cat.id,
+                            a11yLabel = "Categoría ${cat.name}"
                         ) { selectedCategoryId = cat.id }
                     }
                 }
@@ -1179,11 +1259,8 @@ fun LauncherRoot(
             }
         }
 
-        // L04-C: D·Search Overlay (Instant local search + SafeCalculator + explicit Google action)
+        // L04-C: D·Search Overlay (Off-main preindexed search + SafeCalculator + explicit Google action)
         if (showSearch) {
-            val searchResults = remember(searchQuery, apps, effectiveCats) {
-                SearchEngine.search(searchQuery, apps, effectiveCats)
-            }
             Column(
                 modifier = Modifier
                     .fillMaxSize()

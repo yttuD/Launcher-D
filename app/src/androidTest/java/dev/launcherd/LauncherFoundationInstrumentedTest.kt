@@ -126,4 +126,23 @@ class LauncherFoundationInstrumentedTest {
             )
         }
     }
+
+    @Test
+    fun gesturesConfigureReassignAndResetInControl() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            val ctrl = device.wait(Until.findObject(By.desc("Control")), 5000)
+            assertNotNull(ctrl)
+            ctrl.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Gestos en D·Home")), 3000))
+            val upSearch = device.wait(Until.findObject(By.desc("Gesto arriba Buscar")), 3000)
+            assertNotNull(upSearch)
+            upSearch.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Arriba: OPEN_SEARCH")), 3000))
+
+            val resetBtn = device.wait(Until.findObject(By.desc("Restablecer")), 3000)
+            assertNotNull(resetBtn)
+            resetBtn.click()
+            assertNotNull(device.wait(Until.findObject(By.textContains("Arriba: OPEN_DRAWER")), 3000))
+        }
+    }
 }

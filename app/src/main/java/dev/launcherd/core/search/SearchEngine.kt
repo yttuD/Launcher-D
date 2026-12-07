@@ -37,15 +37,39 @@ object SearchEngine {
         return noAccents.lowercase(Locale.ROOT).trim()
     }
 
+    data class PreindexedApp(
+        val entry: AppEntry,
+        val normLabel: String,
+        val compactLabel: String,
+        val tokens: List<String>
+    )
+
+    fun preindexApps(apps: List<AppEntry>): List<PreindexedApp> = apps.map { app ->
+        val norm = normalize(app.label)
+        PreindexedApp(
+            entry = app,
+            normLabel = norm,
+            compactLabel = SEPARATORS.replace(norm, ""),
+            tokens = SEPARATORS.split(norm).filter { it.isNotEmpty() }
+        )
+    }
+
     fun search(
         rawQuery: String,
         apps: List<AppEntry>,
+        categories: List<AppCategory>
+    ): List<SearchResultItem> = searchPreindexed(rawQuery, preindexApps(apps), categories)
+
+    fun searchPreindexed(
+        rawQuery: String,
+        preindexed: List<PreindexedApp>,
         categories: List<AppCategory>
     ): List<SearchResultItem> {
         val trimmed = rawQuery.trim()
         if (trimmed.isEmpty()) return emptyList()
         val q = normalize(trimmed)
         if (q.isEmpty()) return emptyList()
+        val compactQ = SEPARATORS.replace(q, "")
 
         val results = mutableListOf<SearchResultItem>()
 
@@ -60,11 +84,11 @@ object SearchEngine {
             )
         }
 
-        // 2. Apps (exact > prefix > token > substring > bounded fuzzy)
-        for (app in apps) {
-            val s = scoreText(q, app.label)
+        // 2. Apps (preindexed NFKD + compact + tokens)
+        for (item in preindexed) {
+            val s = scorePreindexed(q, compactQ, item.normLabel, item.compactLabel, item.tokens)
             if (s > 0) {
-                results.add(SearchResultItem.AppResult("app:${app.stableKey}", app, s))
+                results.add(SearchResultItem.AppResult("app:${item.entry.stableKey}", item.entry, s))
             }
         }
 
@@ -90,6 +114,31 @@ object SearchEngine {
         results.add(SearchResultItem.AssistPendingAction("assist:$trimmed", trimmed))
 
         return results.sortedWith(compareByDescending<SearchResultItem> { it.score }.thenBy { it.id })
+    }
+
+    private fun scorePreindexed(
+        normQuery: String,
+        compactQ: String,
+        target: String,
+        compactTarget: String,
+        tokens: List<String>
+    ): Int {
+        if (target.isEmpty()) return 0
+        if (target == normQuery || (compactQ.isNotEmpty() && compactTarget == compactQ)) return 100
+        if (target.startsWith(normQuery) || (compactQ.isNotEmpty() && compactTarget.startsWith(compactQ))) return 80
+        if (tokens.any { it.startsWith(normQuery) }) return 60
+        if (normQuery in target || (compactQ.length >= 3 && compactQ in compactTarget)) return 40
+        if (normQuery.length >= 4) {
+            val maxDist = if (normQuery.length >= 7) 2 else 1
+            for (tok in tokens) {
+                if (kotlin.math.abs(tok.length - normQuery.length) <= maxDist &&
+                    boundedLevenshtein(normQuery, tok, maxDist) <= maxDist
+                ) {
+                    return 20
+                }
+            }
+        }
+        return 0
     }
 
     internal fun scoreText(normQuery: String, targetRaw: String): Int {

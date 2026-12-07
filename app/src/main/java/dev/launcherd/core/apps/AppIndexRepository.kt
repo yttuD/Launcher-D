@@ -39,16 +39,22 @@ class AppIndexRepository(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val executor = Executors.newSingleThreadExecutor()
-    private val inFlightCallbacks = ConcurrentHashMap<String, CopyOnWriteArrayList<(Bitmap?) -> Unit>>()
+    private val inFlightLock = Any()
+    private val inFlightCallbacks = HashMap<String, MutableList<(Bitmap?) -> Unit>>()
     private val refreshQueued = AtomicBoolean(false)
     private val iconGeneration = AtomicInteger(0)
     @Volatile private var active = true
 
-    private class KeyedIconTask(val cacheKey: String, private val block: () -> Unit) : Runnable {
+    private class KeyedIconTask(val workKey: String, private val block: () -> Unit) : Runnable {
         override fun run() = block()
     }
 
-    // Bounded & coalesced icon decode executor (queue <= 32) with guaranteed cleanup on rejection/discard
+    private fun completeWorkKey(workKey: String, bmp: Bitmap?) {
+        val consumers = synchronized(inFlightLock) { inFlightCallbacks.remove(workKey) }
+        consumers?.forEach { it(bmp) }
+    }
+
+    // Bounded & coalesced icon decode executor (queue <= 32) with atomic generation-scoped cleanup
     private val iconExecutor = ThreadPoolExecutor(
         1,
         2,
@@ -58,14 +64,12 @@ class AppIndexRepository(
         RejectedExecutionHandler { r, exec ->
             if (!exec.isShutdown) {
                 val dropped = exec.queue.poll() as? KeyedIconTask
-                if (dropped != null) {
-                    inFlightCallbacks.remove(dropped.cacheKey)?.forEach { it(null) }
-                }
+                if (dropped != null) completeWorkKey(dropped.workKey, null)
                 if (!exec.queue.offer(r) && r is KeyedIconTask) {
-                    inFlightCallbacks.remove(r.cacheKey)?.forEach { it(null) }
+                    completeWorkKey(r.workKey, null)
                 }
             } else if (r is KeyedIconTask) {
-                inFlightCallbacks.remove(r.cacheKey)?.forEach { it(null) }
+                completeWorkKey(r.workKey, null)
             }
         }
     )
@@ -109,10 +113,12 @@ class AppIndexRepository(
         active = false
         iconGeneration.incrementAndGet()
         try { launcherApps.unregisterCallback(callback) } catch (_: Exception) {}
-        val pending = inFlightCallbacks.keys.toList()
-        for (k in pending) {
-            inFlightCallbacks.remove(k)?.forEach { it(null) }
+        val pending = synchronized(inFlightLock) {
+            val all = inFlightCallbacks.values.flatten()
+            inFlightCallbacks.clear()
+            all
         }
+        pending.forEach { it(null) }
         iconCache.evictAll()
         executor.shutdownNow()
         iconExecutor.shutdownNow()
@@ -132,19 +138,21 @@ class AppIndexRepository(
             return
         }
         val capturedGen = iconGeneration.get()
-        val existing = inFlightCallbacks[cacheKey]
-        if (existing != null) {
-            if (existing.size < 8) existing.add(onLoaded) else onLoaded(null)
-            return
+        val workKey = "$capturedGen:$cacheKey"
+        val shouldSubmit: Boolean
+        synchronized(inFlightLock) {
+            val existing = inFlightCallbacks[workKey]
+            if (existing != null) {
+                if (existing.size < 8) existing.add(onLoaded) else onLoaded(null)
+                shouldSubmit = false
+            } else {
+                inFlightCallbacks[workKey] = mutableListOf(onLoaded)
+                shouldSubmit = true
+            }
         }
-        val list = CopyOnWriteArrayList<(Bitmap?) -> Unit>().apply { add(onLoaded) }
-        val race = inFlightCallbacks.putIfAbsent(cacheKey, list)
-        if (race != null) {
-            if (race.size < 8) race.add(onLoaded) else onLoaded(null)
-            return
-        }
+        if (!shouldSubmit) return
         try {
-            iconExecutor.execute(KeyedIconTask(cacheKey) {
+            iconExecutor.execute(KeyedIconTask(workKey) {
                 var resultBmp: Bitmap? = null
                 try {
                     if (active && iconGeneration.get() == capturedGen) {
@@ -161,13 +169,12 @@ class AppIndexRepository(
                         }
                     }
                 } finally {
-                    val consumers = inFlightCallbacks.remove(cacheKey)
                     val deliver = if (active && iconGeneration.get() == capturedGen) resultBmp else null
-                    consumers?.forEach { it(deliver) }
+                    completeWorkKey(workKey, deliver)
                 }
             })
         } catch (_: Exception) {
-            inFlightCallbacks.remove(cacheKey)?.forEach { it(null) }
+            completeWorkKey(workKey, null)
         }
     }
 
