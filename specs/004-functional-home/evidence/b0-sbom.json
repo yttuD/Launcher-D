@@ -1,0 +1,1052 @@
+﻿{
+    "generated_at_utc":  "2026-12-07T16:16:20Z",
+    "lockfile":  "app/gradle.lockfile",
+    "locked_configurations":  [
+                                  "experimentalReleaseRuntimeClasspath",
+                                  "experimentalDebugRuntimeClasspath",
+                                  "stableReleaseRuntimeClasspath",
+                                  "stableDebugRuntimeClasspath",
+                                  "experimentalDebugUnitTestRuntimeClasspath",
+                                  "stableDebugUnitTestRuntimeClasspath",
+                                  "experimentalDebugAndroidTestRuntimeClasspath"
+                              ],
+    "verification_metadata_provenance":  "gradle/verification-metadata.xml generated via Gradle dependency verification from Maven Central \u0026 Google Maven repositories; verified on every locked build.",
+    "resolved_dependency_count":  82,
+    "vulnerability_review":  {
+                                 "source":  "https://api.osv.dev/v1/querybatch (free OSV Maven database)",
+                                 "date_utc":  "2026-12-07T16:16:20Z",
+                                 "status":  "QUERIED_OK",
+                                 "finding_count":  0,
+                                 "findings":  [
+
+                                              ],
+                                 "limitations":  "Covers Maven ecosystem entries present in OSV.dev at query time; does not replace runtime SAST/DAST."
+                             },
+    "resolved_dependencies":  [
+                                  {
+                                      "group":  "androidx.activity",
+                                      "artifact":  "activity-compose",
+                                      "version":  "1.9.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.activity",
+                                      "artifact":  "activity-ktx",
+                                      "version":  "1.9.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.activity",
+                                      "artifact":  "activity",
+                                      "version":  "1.9.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.annotation",
+                                      "artifact":  "annotation-experimental",
+                                      "version":  "1.4.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.annotation",
+                                      "artifact":  "annotation-jvm",
+                                      "version":  "1.8.1",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.annotation",
+                                      "artifact":  "annotation",
+                                      "version":  "1.8.1",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.arch.core",
+                                      "artifact":  "core-common",
+                                      "version":  "2.2.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.arch.core",
+                                      "artifact":  "core-runtime",
+                                      "version":  "2.2.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.autofill",
+                                      "artifact":  "autofill",
+                                      "version":  "1.0.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.collection",
+                                      "artifact":  "collection-jvm",
+                                      "version":  "1.4.4",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.collection",
+                                      "artifact":  "collection-ktx",
+                                      "version":  "1.4.4",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.collection",
+                                      "artifact":  "collection",
+                                      "version":  "1.4.4",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.animation",
+                                      "artifact":  "animation-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.animation",
+                                      "artifact":  "animation-core-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.animation",
+                                      "artifact":  "animation-core",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.animation",
+                                      "artifact":  "animation",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.foundation",
+                                      "artifact":  "foundation-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.foundation",
+                                      "artifact":  "foundation-layout-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.foundation",
+                                      "artifact":  "foundation-layout",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.foundation",
+                                      "artifact":  "foundation",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.runtime",
+                                      "artifact":  "runtime-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.runtime",
+                                      "artifact":  "runtime-saveable-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.runtime",
+                                      "artifact":  "runtime-saveable",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.runtime",
+                                      "artifact":  "runtime",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-geometry-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-geometry",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-graphics-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-graphics",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-text-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-text",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-unit-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-unit",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-util-android",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui-util",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose.ui",
+                                      "artifact":  "ui",
+                                      "version":  "1.7.6",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.compose",
+                                      "artifact":  "compose-bom",
+                                      "version":  "2024.12.01",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.concurrent",
+                                      "artifact":  "concurrent-futures-ktx",
+                                      "version":  "1.1.0",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.concurrent",
+                                      "artifact":  "concurrent-futures",
+                                      "version":  "1.1.0",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.core",
+                                      "artifact":  "core-ktx",
+                                      "version":  "1.15.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.core",
+                                      "artifact":  "core",
+                                      "version":  "1.15.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.customview",
+                                      "artifact":  "customview-poolingcontainer",
+                                      "version":  "1.0.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.emoji2",
+                                      "artifact":  "emoji2",
+                                      "version":  "1.3.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.graphics",
+                                      "artifact":  "graphics-path",
+                                      "version":  "1.0.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.interpolator",
+                                      "artifact":  "interpolator",
+                                      "version":  "1.0.0",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-common-jvm",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-common",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-livedata-core",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-process",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime-android",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime-compose-android",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime-compose",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime-ktx-android",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime-ktx",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-runtime",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-viewmodel-android",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-viewmodel-ktx",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-viewmodel-savedstate",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.lifecycle",
+                                      "artifact":  "lifecycle-viewmodel",
+                                      "version":  "2.8.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.profileinstaller",
+                                      "artifact":  "profileinstaller",
+                                      "version":  "1.3.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.savedstate",
+                                      "artifact":  "savedstate-ktx",
+                                      "version":  "1.2.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.savedstate",
+                                      "artifact":  "savedstate",
+                                      "version":  "1.2.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.startup",
+                                      "artifact":  "startup-runtime",
+                                      "version":  "1.1.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.test.ext",
+                                      "artifact":  "junit",
+                                      "version":  "1.2.1",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.test.services",
+                                      "artifact":  "storage",
+                                      "version":  "1.5.0",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.test.uiautomator",
+                                      "artifact":  "uiautomator",
+                                      "version":  "2.3.0",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.test",
+                                      "artifact":  "core",
+                                      "version":  "1.6.1",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.test",
+                                      "artifact":  "monitor",
+                                      "version":  "1.7.2",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.test",
+                                      "artifact":  "runner",
+                                      "version":  "1.6.2",
+                                      "configurations":  "experimentalDebugAndroidTestRuntimeClasspath"
+                                  },
+                                  {
+                                      "group":  "androidx.tracing",
+                                      "artifact":  "tracing",
+                                      "version":  "1.2.0",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "androidx.versionedparcelable",
+                                      "artifact":  "versionedparcelable",
+                                      "version":  "1.1.1",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "com.google.guava",
+                                      "artifact":  "listenablefuture",
+                                      "version":  "1.0",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "junit",
+                                      "artifact":  "junit",
+                                      "version":  "4.13.2",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.hamcrest",
+                                      "artifact":  "hamcrest-core",
+                                      "version":  "1.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlin",
+                                      "artifact":  "kotlin-stdlib-jdk7",
+                                      "version":  "1.8.20",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlin",
+                                      "artifact":  "kotlin-stdlib-jdk8",
+                                      "version":  "1.8.20",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlin",
+                                      "artifact":  "kotlin-stdlib",
+                                      "version":  "2.0.21",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlinx",
+                                      "artifact":  "kotlinx-coroutines-android",
+                                      "version":  "1.7.3",
+                                      "configurations":  [
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlinx",
+                                      "artifact":  "kotlinx-coroutines-bom",
+                                      "version":  "1.7.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlinx",
+                                      "artifact":  "kotlinx-coroutines-core-jvm",
+                                      "version":  "1.7.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains.kotlinx",
+                                      "artifact":  "kotlinx-coroutines-core",
+                                      "version":  "1.7.3",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  },
+                                  {
+                                      "group":  "org.jetbrains",
+                                      "artifact":  "annotations",
+                                      "version":  "23.0.0",
+                                      "configurations":  [
+                                                             "experimentalDebugAndroidTestRuntimeClasspath",
+                                                             "experimentalDebugRuntimeClasspath",
+                                                             "experimentalDebugUnitTestRuntimeClasspath",
+                                                             "experimentalReleaseRuntimeClasspath",
+                                                             "stableDebugRuntimeClasspath",
+                                                             "stableDebugUnitTestRuntimeClasspath",
+                                                             "stableReleaseRuntimeClasspath"
+                                                         ]
+                                  }
+                              ]
+}

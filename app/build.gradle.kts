@@ -74,9 +74,15 @@ configurations.matching {
     it.name in setOf(
         "experimentalReleaseRuntimeClasspath",
         "experimentalDebugRuntimeClasspath",
-        "stableReleaseRuntimeClasspath"
+        "stableReleaseRuntimeClasspath",
+        "stableDebugRuntimeClasspath",
+        "experimentalDebugUnitTestRuntimeClasspath",
+        "stableDebugUnitTestRuntimeClasspath",
+        "experimentalDebugAndroidTestRuntimeClasspath"
     )
 }.configureEach {
+    // Kotlin 2.0+ merges kotlin-stdlib-common into kotlin-stdlib; excluding the empty alias keeps AGP lockfile resolution deterministic.
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
     resolutionStrategy.activateDependencyLocking()
 }
 
